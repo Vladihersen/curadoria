@@ -324,3 +324,6 @@ details[open] > summary::after { content: ' ▴'; }
 .lista-dia .nao-fiz { color: var(--suave); }
 .texto-dia { white-space: pre-wrap; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* 29/11: orientação de cuidado quando alguma prática fez mal (domingo) */
+.cuidado-aviso { margin: 10px 0; padding: 10px 12px; border-left: 4px solid #b3261e; background: rgba(179, 38, 30, .08); border-radius: 6px; }
