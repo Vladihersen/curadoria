@@ -327,3 +327,9 @@ details[open] > summary::after { content: ' ▴'; }
 
 /* 29/11: orientação de cuidado quando alguma prática fez mal (domingo) */
 .cuidado-aviso { margin: 10px 0; padding: 10px 12px; border-left: 4px solid #b3261e; background: rgba(179, 38, 30, .08); border-radius: 6px; }
+
+/* Domingo (29/11): selo de respostas registradas e lembrete de envio pendente. */
+.registrado { margin: 12px 0; padding: 12px 14px; border-radius: 10px; background: var(--verde-claro); color: var(--verde-escuro); font-weight: 700; border: 2px solid var(--verde); }
+.registrado[hidden], .pendente[hidden] { display: none; }
+.pendente { margin: 16px 0 0; padding: 10px 12px; border-left: 4px solid #c98a1b; background: rgba(201, 138, 27, .12); border-radius: 6px; font-weight: 600; }
+button.enviar-domingo { font-size: 1.2rem; padding: 18px 16px; }
