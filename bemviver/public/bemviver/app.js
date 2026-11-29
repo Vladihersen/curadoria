@@ -1387,7 +1387,13 @@ function telaDomingo() {
     ));
   }
   const domingo = domingoDaSemana();
-  const salvos = ler('semanas', {})[domingo] || {};
+  const enviadas = ler('semanas', {})[domingo] || {};
+  // 29/11 (Vladimir preencheu três vezes e nada ficou): as escolhas só iam para o celular ao
+  // tocar em "Enviar respostas", no fim da página. Quem saía da aba, ou tocava em "Atualizar"
+  // antes, perdia tudo. Agora cada toque fica guardado como rascunho no celular até o envio.
+  const rascunho = ler('rascunhos_domingo', {})[domingo] || null;
+  const salvos = rascunho ? { ...enviadas, ...rascunho } : enviadas;
+  const jaEnviado = enviadas.nota != null;
   const s = {
     nota: salvos.nota ?? null, dias_paz: salvos.dias_paz ?? null,
     encontro: salvos.encontro ?? (diaDoEncontro() ? true : null), encontro_com: salvos.encontro_com || '',
@@ -1397,29 +1403,36 @@ function telaDomingo() {
   // Resposta guardada no formato antigo (uma pergunta só, sem o campo "dificil") não é
   // reinterpretada: as duas perguntas novas abrem em branco e, se ninguém mexer nelas,
   // a resposta antiga é reenviada como estava.
-  const antiga = salvos.efeito_ruim != null && salvos.dificil === undefined;
-  const antigaSim = antiga && salvos.efeito_ruim === true;
-  s.efeito_ruim = antiga ? null : (salvos.efeito_ruim ?? null);
-  s.efeito_texto = antiga ? '' : (salvos.efeito_texto || '');
+  const antiga = enviadas.efeito_ruim != null && enviadas.dificil === undefined;
+  const antigaSim = antiga && enviadas.efeito_ruim === true;
+  s.efeito_ruim = antiga && !rascunho ? null : (salvos.efeito_ruim ?? null);
+  s.efeito_texto = antiga && !rascunho ? '' : (salvos.efeito_texto || '');
   s.dificil = salvos.dificil ?? null;
   s.dificil_texto = salvos.dificil_texto || '';
   const semana = semanaDoPiloto();
   titulo.textContent = 'Domingo';
 
+  const guardarRascunho = () => {
+    const r = ler('rascunhos_domingo', {});
+    r[domingo] = { ...s };
+    gravar('rascunhos_domingo', r);
+    pendente.hidden = false;
+  };
+
   const com = el('select', { id: 'com', 'aria-label': 'Com quem foi o encontro' },
     el('option', { value: '' }, 'Escolha'),
     ...VINCULOS.map((v) => el('option', { value: v, selected: s.encontro_com === v }, v)));
-  com.addEventListener('change', () => { s.encontro_com = com.value; });
+  com.addEventListener('change', () => { s.encontro_com = com.value; guardarRascunho(); });
   const caixaCom = el('div', { hidden: s.encontro !== true }, el('label', { for: 'com' }, 'Com quem? (sem nome, só o vínculo)'), com);
 
   const efeito = el('textarea', { id: 'efeito', maxlength: '600', placeholder: 'Conte o que aconteceu' }, s.efeito_texto);
-  efeito.addEventListener('input', () => { s.efeito_texto = efeito.value; });
+  efeito.addEventListener('input', () => { s.efeito_texto = efeito.value; guardarRascunho(); });
   const caixaEfeito = el('div', { hidden: s.efeito_ruim !== true }, el('label', { for: 'efeito' }, 'O que você sentiu, e em qual prática?'), efeito,
     el('p', { class: 'cuidado-aviso' }, 'Se ainda sentir, pare essa prática por enquanto. Se o mal-estar for forte ou não passar, procure um médico. Em emergência, ligue 192 (SAMU). A aba Cuidados tem mais orientações.'),
     el('p', { class: 'suave' }, 'O Vladimir lê cada resposta e entra em contato.'));
 
   const dificil = el('textarea', { id: 'dificil', maxlength: '600', placeholder: 'Por exemplo: esqueci, faltou tempo, não consegui manter' }, s.dificil_texto);
-  dificil.addEventListener('input', () => { s.dificil_texto = dificil.value; });
+  dificil.addEventListener('input', () => { s.dificil_texto = dificil.value; guardarRascunho(); });
   const caixaDificil = el('div', { hidden: s.dificil !== true }, el('label', { for: 'dificil' }, 'Qual prática, e o que dificultou?'), dificil,
     el('p', { class: 'suave' }, 'Ter dificuldade faz parte. Saber onde ela aparece ajuda o Vladimir a ajustar o método.'));
 
@@ -1428,15 +1441,23 @@ function telaDomingo() {
     : 'Esta pergunta agora é dividida em duas. Se quiser, responda as duas e toque em "Atualizar respostas".') : null;
 
   const duvida = el('textarea', { id: 'duvida', maxlength: '600', placeholder: 'Opcional' }, s.duvida);
-  duvida.addEventListener('input', () => { s.duvida = duvida.value; });
+  duvida.addEventListener('input', () => { s.duvida = duvida.value; guardarRascunho(); });
 
   // Espaço livre e opcional: um desabafo, um agradecimento, o que vier.
   const livre = el('textarea', { id: 'livre', maxlength: '2000', rows: '5', placeholder: 'Opcional' }, s.livre);
-  livre.addEventListener('input', () => { s.livre = livre.value; });
+  livre.addEventListener('input', () => { s.livre = livre.value; guardarRascunho(); });
+
+  const hora = (iso) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`; };
+  const textoSelo = (iso) => (iso ? `Registrado ✓ Suas respostas deste domingo foram enviadas às ${hora(iso)}.` : 'Registrado ✓ Suas respostas deste domingo foram enviadas.');
+  // Selo no alto das perguntas: diz se as respostas deste domingo já estão registradas.
+  const selo = el('p', { class: 'registrado', role: 'status', hidden: !jaEnviado }, textoSelo(enviadas.enviado_em));
+  // Lembrete enquanto há escolhas ainda não enviadas.
+  const pendente = el('p', { class: 'pendente', hidden: !rascunho },
+    'Ainda não enviado. Para registrar, toque no botão "Enviar minhas respostas" logo abaixo.');
 
   const msg = el('p', { role: 'status' });
-  const botao = el('button', { type: 'button' }, salvos.nota != null ? 'Atualizar respostas' : 'Enviar respostas');
-  botao.addEventListener('click', () => {
+  const botao = el('button', { type: 'button', class: 'enviar-domingo' }, jaEnviado ? 'Atualizar minhas respostas' : 'Enviar minhas respostas');
+  botao.addEventListener('click', async () => {
     msg.className = 'erro';
     if (s.nota === null) return void (msg.textContent = 'Escolha a nota de 0 a 10.');
     if (s.dias_paz === null) return void (msg.textContent = 'Escolha em quantos dias sentiu paz.');
@@ -1449,18 +1470,45 @@ function telaDomingo() {
     };
     // Resposta antiga e as duas perguntas novas sem resposta: mantém a resposta antiga.
     if (antiga && s.efeito_ruim === null && s.dificil === null) {
-      dados.efeito_ruim = salvos.efeito_ruim === true;
-      dados.efeito_texto = salvos.efeito_texto || '';
+      dados.efeito_ruim = enviadas.efeito_ruim === true;
+      dados.efeito_texto = enviadas.efeito_texto || '';
       delete dados.dificil;
       delete dados.dificil_texto;
     }
+    botao.disabled = true;
+    msg.className = 'suave';
+    msg.textContent = 'Enviando…';
+    let enviado = false;
+    try {
+      await enviar('semana', dados);
+      enviado = true;
+    } catch (e) {
+      if (e.definitivo) {
+        botao.disabled = false;
+        msg.className = 'erro';
+        msg.textContent = 'Não foi possível registrar. Tire um print desta tela e mande para o Vladimir pelo WhatsApp.';
+        return;
+      }
+      enfileirar('semana', domingo, dados); // sem internet: vai quando a conexão voltar
+    }
     const todas = ler('semanas', {});
-    todas[domingo] = dados;
+    todas[domingo] = { ...dados, enviado_em: enviado ? new Date().toISOString() : null };
     gravar('semanas', todas);
-    enfileirar('semana', domingo, dados);
-    msg.className = 'ok';
-    msg.textContent = navigator.onLine ? 'Recebido. Obrigado por responder.' : 'Guardado. Será enviado quando a internet voltar.';
-    botao.textContent = 'Atualizar respostas';
+    const r = ler('rascunhos_domingo', {});
+    delete r[domingo];
+    gravar('rascunhos_domingo', r);
+    pendente.hidden = true;
+    botao.disabled = false;
+    botao.textContent = 'Atualizar minhas respostas';
+    if (enviado) {
+      msg.className = 'registrado';
+      msg.textContent = 'Registrado ✓ Obrigado por responder.';
+      selo.textContent = textoSelo(todas[domingo].enviado_em);
+      selo.hidden = false;
+    } else {
+      msg.className = 'ok';
+      msg.textContent = 'Guardado no celular. Será enviado quando a internet voltar.';
+    }
     const novo = cartaoEvolucao();
     if (novo) { if (evolucao) evolucao.replaceWith(novo); else intencaoCartao.before(novo); evolucao = novo; }
   });
@@ -1552,26 +1600,28 @@ function telaDomingo() {
       })(),
       tensao ? el('p', { class: 'resultado' }, `${respirosSemana.length === 1 ? 'Na vez em que você fez o suspiro fisiológico' : `Nas ${respirosSemana.length} vezes em que você fez o suspiro fisiológico`} nesta semana, sua tensão foi em média de ${virgula(tensao.antes)} para ${virgula(tensao.depois)}.`) : null,
       diasFeitos < 7 ? el('p', {}, 'Teve dia em branco? Tudo bem. Recomeçar sem culpa faz parte do método.') : null,
+      selo,
+      el('p', { class: 'suave' }, 'Responda as perguntas abaixo e, no fim, toque em "Enviar minhas respostas".'),
       el('label', {}, 'De 0 a 10, qual é a sua satisfação com a sua vida hoje?'),
-      escalaSatisfacao(s.nota, (v) => { s.nota = v; }),
+      escalaSatisfacao(s.nota, (v) => { s.nota = v; guardarRascunho(); }),
       el('label', {}, 'Em quantos dias desta semana você sentiu paz?'),
-      escala(0, 7, s.dias_paz, (v) => { s.dias_paz = v; }, 'oito'),
+      escala(0, 7, s.dias_paz, (v) => { s.dias_paz = v; guardarRascunho(); }, 'oito'),
       el('label', {}, `O Encontro de Verdade aconteceu? (${PERGUNTAS[semana - 1].tema})`),
-      simNao(s.encontro, (v) => { s.encontro = v; caixaCom.hidden = !v; }),
+      simNao(s.encontro, (v) => { s.encontro = v; caixaCom.hidden = !v; guardarRascunho(); }),
       caixaCom,
       avisoAntiga,
       el('label', {}, 'Alguma prática fez mal a você?'),
       el('p', { class: 'suave' }, 'Por exemplo: tontura, falta de ar, dor ou uma tristeza que pesou demais.'),
-      simNao(s.efeito_ruim, (v) => { s.efeito_ruim = v; caixaEfeito.hidden = !v; }),
+      simNao(s.efeito_ruim, (v) => { s.efeito_ruim = v; caixaEfeito.hidden = !v; guardarRascunho(); }),
       caixaEfeito,
       el('label', {}, 'Alguma prática ficou difícil de fazer?'),
-      simNao(s.dificil, (v) => { s.dificil = v; caixaDificil.hidden = !v; }),
+      simNao(s.dificil, (v) => { s.dificil = v; caixaDificil.hidden = !v; guardarRascunho(); }),
       caixaDificil,
       el('label', { for: 'duvida' }, 'Tem alguma dúvida para o Vladimir?'), duvida,
       el('label', { for: 'livre' }, 'Espaço livre'),
       el('p', { class: 'suave' }, 'Se quiser, escreva o que quiser: um desabafo, um agradecimento, algo que aconteceu na semana. Só o Vladimir lê.'),
       livre,
-      msg, botao,
+      pendente, botao, msg,
       comparar,
     ),
     evolucao,
