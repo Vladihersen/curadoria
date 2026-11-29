@@ -393,8 +393,7 @@ function telaEntrar() {
     el('label', { for: 'whats' }, 'WhatsApp com DDD'), whats,
     el('p', { class: 'suave' }, 'Só o Vladimir vê esse número, para falar com você se precisar.'),
     el('label', {}, 'De 0 a 10, qual é a sua satisfação com a sua vida hoje?'),
-    escala(0, 10, null, (v) => { dados.nota = v; }),
-    el('div', { class: 'escala-rotulos' }, el('span', {}, '0 nada'), el('span', {}, '10 totalmente')),
+    escalaSatisfacao(null, (v) => { dados.nota = v; }),
     el('label', {}, 'Na última semana, em quantos dias você sentiu paz?'),
     escala(0, 7, null, (v) => { dados.dias_paz = v; }, 'oito'),
     el('label', { class: 'consentimento', for: 'aceite' }, aceite,
@@ -1155,6 +1154,27 @@ function escalaTensao(aoEscolher) {
   return caixa;
 }
 
+// Cores da nota de satisfação com a vida (cadastro e domingo): aqui 10 é bom,
+// então a cor segue o sentido: 0 vermelho (nada), 5 bege, 10 verde (totalmente).
+// Mesmo estilo da tensão; só muda a aparência, o valor gravado é o mesmo.
+const CORES_SATISFACAO = [
+  ['#a8231b', '#fff'], ['#c8402c', '#fff'], ['#df6e4a', '#1d1e1b'], ['#ec9a6c', '#1d1e1b'],
+  ['#f2c39a', '#1d1e1b'], ['#e6dcc4', '#1d1e1b'], ['#cbdcb3', '#1d1e1b'], ['#a5c78c', '#1d1e1b'],
+  ['#77a868', '#1d1e1b'], ['#4a8a4f', '#fff'], ['#2f6b3a', '#fff'],
+];
+
+function escalaSatisfacao(valor, aoEscolher) {
+  const caixa = escala(0, 10, valor, aoEscolher, 'colorida');
+  caixa.querySelectorAll('button').forEach((b, i) => {
+    b.style.setProperty('--cor', CORES_SATISFACAO[i][0]);
+    b.style.setProperty('--cor-texto', CORES_SATISFACAO[i][1]);
+  });
+  return el('div', {}, caixa,
+    el('div', { class: 'escala-rotulos colorida' },
+      el('span', { class: 'baixo' }, '0 = nada'),
+      el('span', { class: 'alto' }, '10 = totalmente')));
+}
+
 // Nota de tensão de 0 a 10, pedida antes e depois de cada respiro.
 function telaTensao(momento, aoEscolher) {
   abas.hidden = true;
@@ -1485,8 +1505,7 @@ function telaDomingo() {
       tensao ? el('p', { class: 'resultado' }, `${respirosSemana.length === 1 ? 'Na vez em que você fez o suspiro fisiológico' : `Nas ${respirosSemana.length} vezes em que você fez o suspiro fisiológico`} nesta semana, sua tensão foi em média de ${virgula(tensao.antes)} para ${virgula(tensao.depois)}.`) : null,
       diasFeitos < 7 ? el('p', {}, 'Teve dia em branco? Tudo bem. Recomeçar sem culpa faz parte do método.') : null,
       el('label', {}, 'De 0 a 10, qual é a sua satisfação com a sua vida hoje?'),
-      escala(0, 10, s.nota, (v) => { s.nota = v; }),
-      el('div', { class: 'escala-rotulos' }, el('span', {}, '0 nada'), el('span', {}, '10 totalmente')),
+      escalaSatisfacao(s.nota, (v) => { s.nota = v; }),
       el('label', {}, 'Em quantos dias desta semana você sentiu paz?'),
       escala(0, 7, s.dias_paz, (v) => { s.dias_paz = v; }, 'oito'),
       el('label', {}, `O Encontro de Verdade aconteceu? (${PERGUNTAS[semana - 1].tema})`),
