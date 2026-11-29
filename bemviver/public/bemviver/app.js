@@ -1449,10 +1449,30 @@ function telaDomingo() {
 
   const intencoes = ler('intencoes', {});
   const intencao = el('input', { type: 'text', id: 'intencao', maxlength: '160', value: intencoes[domingo] || '', placeholder: 'Nesta semana, eu escolho...' });
-  intencao.addEventListener('input', () => {
+  // 29/11 (pergunta do Vladimir): a intenção já se guardava a cada letra, mas sem nenhum
+  // sinal visível. Agora há um botão "Guardar minha intenção" e o aviso "Guardada ✓".
+  // Continua guardando a cada letra também, para nada se perder se a pessoa sair sem tocar.
+  const guardarIntencao = () => {
     const todas = ler('intencoes', {});
-    todas[domingo] = intencao.value;
+    todas[domingo] = intencao.value.trim();
     gravar('intencoes', todas);
+  };
+  const avisoIntencao = el('p', { role: 'status', class: 'ok' }, intencoes[domingo] ? 'Guardada ✓' : '');
+  const botaoIntencao = el('button', { type: 'button' }, 'Guardar minha intenção');
+  intencao.addEventListener('input', () => {
+    guardarIntencao();
+    avisoIntencao.className = 'ok';
+    avisoIntencao.textContent = '';
+  });
+  botaoIntencao.addEventListener('click', () => {
+    if (!intencao.value.trim()) {
+      avisoIntencao.className = 'erro';
+      avisoIntencao.textContent = 'Escreva sua intenção antes de guardar.';
+      return;
+    }
+    guardarIntencao();
+    avisoIntencao.className = 'ok';
+    avisoIntencao.textContent = 'Guardada ✓';
   });
   const proximo = FOCOS[Math.min(3, semana)];
 
@@ -1461,6 +1481,7 @@ function telaDomingo() {
     el('h2', {}, 'A intenção da semana'),
     el('p', {}, 'Uma frase em primeira pessoa. A confiança em si se constrói cumprindo pequenas promessas que a gente faz para a gente.'),
     el('label', { for: 'intencao' }, 'Nesta semana, eu escolho...'), intencao,
+    botaoIntencao, avisoIntencao,
     el('p', { class: 'suave' }, 'Fica só no seu celular.'),
     semana < 4 ? el('p', {}, `Na próxima semana: ${proximo.extra.replace(/^Nesta semana, /, '')}`) : null,
   );
