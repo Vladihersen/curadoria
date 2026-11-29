@@ -1391,9 +1391,18 @@ function telaDomingo() {
   const s = {
     nota: salvos.nota ?? null, dias_paz: salvos.dias_paz ?? null,
     encontro: salvos.encontro ?? (diaDoEncontro() ? true : null), encontro_com: salvos.encontro_com || '',
-    efeito_ruim: salvos.efeito_ruim ?? null, efeito_texto: salvos.efeito_texto || '', duvida: salvos.duvida || '',
-    livre: salvos.livre || '',
+    duvida: salvos.duvida || '', livre: salvos.livre || '',
   };
+  // 29/11 (pedido do Vladimir): "fez mal" e "ficou difícil" viraram duas perguntas.
+  // Resposta guardada no formato antigo (uma pergunta só, sem o campo "dificil") não é
+  // reinterpretada: as duas perguntas novas abrem em branco e, se ninguém mexer nelas,
+  // a resposta antiga é reenviada como estava.
+  const antiga = salvos.efeito_ruim != null && salvos.dificil === undefined;
+  const antigaSim = antiga && salvos.efeito_ruim === true;
+  s.efeito_ruim = antiga ? null : (salvos.efeito_ruim ?? null);
+  s.efeito_texto = antiga ? '' : (salvos.efeito_texto || '');
+  s.dificil = salvos.dificil ?? null;
+  s.dificil_texto = salvos.dificil_texto || '';
   const semana = semanaDoPiloto();
   titulo.textContent = 'Domingo';
 
@@ -1405,8 +1414,18 @@ function telaDomingo() {
 
   const efeito = el('textarea', { id: 'efeito', maxlength: '600', placeholder: 'Conte o que aconteceu' }, s.efeito_texto);
   efeito.addEventListener('input', () => { s.efeito_texto = efeito.value; });
-  const caixaEfeito = el('div', { hidden: s.efeito_ruim !== true }, el('label', { for: 'efeito' }, 'O que foi?'), efeito,
+  const caixaEfeito = el('div', { hidden: s.efeito_ruim !== true }, el('label', { for: 'efeito' }, 'O que você sentiu, e em qual prática?'), efeito,
+    el('p', { class: 'cuidado-aviso' }, 'Se ainda sentir, pare essa prática por enquanto. Se o mal-estar for forte ou não passar, procure um médico. Em emergência, ligue 192 (SAMU). A aba Cuidados tem mais orientações.'),
     el('p', { class: 'suave' }, 'O Vladimir lê cada resposta e entra em contato.'));
+
+  const dificil = el('textarea', { id: 'dificil', maxlength: '600', placeholder: 'Por exemplo: esqueci, faltou tempo, não consegui manter' }, s.dificil_texto);
+  dificil.addEventListener('input', () => { s.dificil_texto = dificil.value; });
+  const caixaDificil = el('div', { hidden: s.dificil !== true }, el('label', { for: 'dificil' }, 'Qual prática, e o que dificultou?'), dificil,
+    el('p', { class: 'suave' }, 'Ter dificuldade faz parte. Saber onde ela aparece ajuda o Vladimir a ajustar o método.'));
+
+  const avisoAntiga = antiga ? el('p', { class: 'suave' }, antigaSim
+    ? 'Você já tinha respondido "sim" quando esta pergunta era uma só ("fez mal ou ficou difícil"). Agora são duas: se quiser, responda as duas e toque em "Atualizar respostas".'
+    : 'Esta pergunta agora é dividida em duas. Se quiser, responda as duas e toque em "Atualizar respostas".') : null;
 
   const duvida = el('textarea', { id: 'duvida', maxlength: '600', placeholder: 'Opcional' }, s.duvida);
   duvida.addEventListener('input', () => { s.duvida = duvida.value; });
@@ -1425,8 +1444,16 @@ function telaDomingo() {
       id: ler('id'), domingo, nota: s.nota, dias_paz: s.dias_paz,
       encontro: s.encontro === true, encontro_com: s.encontro === true ? s.encontro_com : '',
       efeito_ruim: s.efeito_ruim === true, efeito_texto: s.efeito_ruim === true ? s.efeito_texto : '',
+      dificil: s.dificil === true, dificil_texto: s.dificil === true ? s.dificil_texto : '',
       duvida: s.duvida, livre: s.livre,
     };
+    // Resposta antiga e as duas perguntas novas sem resposta: mantém a resposta antiga.
+    if (antiga && s.efeito_ruim === null && s.dificil === null) {
+      dados.efeito_ruim = salvos.efeito_ruim === true;
+      dados.efeito_texto = salvos.efeito_texto || '';
+      delete dados.dificil;
+      delete dados.dificil_texto;
+    }
     const todas = ler('semanas', {});
     todas[domingo] = dados;
     gravar('semanas', todas);
@@ -1532,9 +1559,14 @@ function telaDomingo() {
       el('label', {}, `O Encontro de Verdade aconteceu? (${PERGUNTAS[semana - 1].tema})`),
       simNao(s.encontro, (v) => { s.encontro = v; caixaCom.hidden = !v; }),
       caixaCom,
-      el('label', {}, 'Alguma prática fez mal ou ficou difícil?'),
+      avisoAntiga,
+      el('label', {}, 'Alguma prática fez mal a você?'),
+      el('p', { class: 'suave' }, 'Por exemplo: tontura, falta de ar, dor ou uma tristeza que pesou demais.'),
       simNao(s.efeito_ruim, (v) => { s.efeito_ruim = v; caixaEfeito.hidden = !v; }),
       caixaEfeito,
+      el('label', {}, 'Alguma prática ficou difícil de fazer?'),
+      simNao(s.dificil, (v) => { s.dificil = v; caixaDificil.hidden = !v; }),
+      caixaDificil,
       el('label', { for: 'duvida' }, 'Tem alguma dúvida para o Vladimir?'), duvida,
       el('label', { for: 'livre' }, 'Espaço livre'),
       el('p', { class: 'suave' }, 'Se quiser, escreva o que quiser: um desabafo, um agradecimento, algo que aconteceu na semana. Só o Vladimir lê.'),

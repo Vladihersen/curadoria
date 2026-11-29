@@ -34,6 +34,8 @@ const SCHEMA = [
      encontro_com TEXT,
      efeito_ruim INTEGER NOT NULL DEFAULT 0,
      efeito_texto TEXT,
+     dificil INTEGER,
+     dificil_texto TEXT,
      duvida TEXT,
      livre TEXT,
      atualizado_em TEXT NOT NULL,
@@ -54,6 +56,13 @@ async function garantirTabelas(db) {
   // 26/11: coluna nova "encontro" (Encontro de Verdade marcado no dia). A tabela já existe
   // no banco do piloto, então a coluna entra por ALTER TABLE; se já existir, o erro é ignorado.
   try { await db.prepare('ALTER TABLE dia_registros ADD COLUMN encontro INTEGER NOT NULL DEFAULT 0').run(); } catch { /* já existe */ }
+  // 29/11: "fez mal" e "ficou difícil" viraram duas perguntas no domingo. efeito_ruim passa a
+  // ser só "fez mal"; a dificuldade vai para "dificil". Sem DEFAULT de propósito: nas respostas
+  // antigas "dificil" fica NULL, e é assim que o painel sabe que a resposta veio da pergunta
+  // antiga ("fez mal ou ficou difícil") e a mostra sem reinterpretar.
+  for (const sql of ['ALTER TABLE dia_semanas ADD COLUMN dificil INTEGER', 'ALTER TABLE dia_semanas ADD COLUMN dificil_texto TEXT']) {
+    try { await db.prepare(sql).run(); } catch { /* já existe */ }
+  }
   schemaPronto = true;
 }
 
@@ -176,17 +185,22 @@ async function semana(request, env) {
   const nota = c.nota === null || c.nota === undefined ? null : inteiro(c.nota, 0, 10);
   const diasPaz = c.dias_paz === null || c.dias_paz === undefined ? null : inteiro(c.dias_paz, 0, 7);
   await env.DB.prepare(
-    `INSERT INTO dia_semanas (participante, domingo, nota, dias_paz, encontro, encontro_com, efeito_ruim, efeito_texto, duvida, livre, atualizado_em)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO dia_semanas (participante, domingo, nota, dias_paz, encontro, encontro_com, efeito_ruim, efeito_texto, dificil, dificil_texto, duvida, livre, atualizado_em)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (participante, domingo) DO UPDATE SET
        nota = COALESCE(excluded.nota, dia_semanas.nota),
        dias_paz = COALESCE(excluded.dias_paz, dia_semanas.dias_paz), encontro = excluded.encontro,
        encontro_com = excluded.encontro_com,
        efeito_ruim = excluded.efeito_ruim, efeito_texto = excluded.efeito_texto,
+       dificil = excluded.dificil, dificil_texto = excluded.dificil_texto,
        duvida = excluded.duvida, livre = excluded.livre, atualizado_em = excluded.atualizado_em`
   ).bind(
     c.id, c.domingo, nota, diasPaz, c.encontro ? 1 : 0, texto(c.encontro_com, 40) || null, c.efeito_ruim ? 1 : 0,
-    texto(c.efeito_texto, 600), texto(c.duvida, 600), texto(c.livre, 2000), new Date().toISOString()
+    texto(c.efeito_texto, 600),
+    // App antigo (sem as duas perguntas) não manda "dificil": fica NULL = resposta no formato antigo.
+    c.dificil === undefined || c.dificil === null ? null : (c.dificil ? 1 : 0),
+    c.dificil === undefined || c.dificil === null ? null : texto(c.dificil_texto, 600),
+    texto(c.duvida, 600), texto(c.livre, 2000), new Date().toISOString()
   ).run();
   return json({ ok: true });
 }
@@ -374,11 +388,21 @@ ${d.inscritas.length
     : '<p class="suave">A lista de inscritas ainda não foi colada (veja "Lista de inscritas", no fim da página).</p>'}`;
 }
 
+// Resposta dada antes de 29/11, quando "fez mal" e "ficou difícil" eram uma pergunta só.
+function respostaAntiga(w) {
+  return w.dificil === null || w.dificil === undefined;
+}
+
+function colunasMalDificil(w) {
+  if (respostaAntiga(w)) return [w.efeito_ruim ? 'sim (pergunta antiga: fez mal ou ficou difícil)' : '', w.efeito_texto ?? '', '', ''];
+  return [w.efeito_ruim ? 'sim' : '', w.efeito_texto ?? '', w.dificil ? 'sim' : '', w.dificil_texto ?? ''];
+}
+
 function csv(d) {
   const cab = ['nome', 'whatsapp', 'entrou_em', 'nota_inicial', 'dias_paz_inicial', 'dias_praticados', 'respiros', 'tensao_antes_media',
     'tensao_depois_media', 'dias_movimento', 'dias_vida', 'dias_contato', 'noites', 'encontros_marcados', 'dias_paz_marcados',
     ...d.dias.map((dia) => `pratica_${dia}`),
-    ...d.domingos.flatMap((dom) => [`nota_${dom}`, `dias_paz_${dom}`, `encontro_${dom}`, `encontro_com_${dom}`, `efeito_ruim_${dom}`, `efeito_texto_${dom}`, `duvida_${dom}`, `espaco_livre_${dom}`])];
+    ...d.domingos.flatMap((dom) => [`nota_${dom}`, `dias_paz_${dom}`, `encontro_${dom}`, `encontro_com_${dom}`, `fez_mal_${dom}`, `fez_mal_texto_${dom}`, `ficou_dificil_${dom}`, `ficou_dificil_texto_${dom}`, `duvida_${dom}`, `espaco_livre_${dom}`])];
   const linhas = d.participantes.map((p) => {
     const r = d.registros[p.id] || {};
     const sem = d.semanas[p.id] || {};
@@ -388,7 +412,7 @@ function csv(d) {
       ...d.dias.map((dia) => (d.praticas[p.id]?.has(dia) ? 'sim' : '')),
       ...d.domingos.flatMap((dom) => {
         const w = sem[dom] || {};
-        return [w.nota ?? '', w.dias_paz ?? '', w.encontro ? 'sim' : '', w.encontro_com ?? '', w.efeito_ruim ? 'sim' : '', w.efeito_texto ?? '', w.duvida ?? '', w.livre ?? ''];
+        return [w.nota ?? '', w.dias_paz ?? '', w.encontro ? 'sim' : '', w.encontro_com ?? '', ...colunasMalDificil(w), w.duvida ?? '', w.livre ?? ''];
       })];
   });
   return [cab, ...linhas].map((l) => l.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
@@ -396,14 +420,18 @@ function csv(d) {
 
 function htmlPainel(d, chave) {
   const alertas = [];
+  const dificeis = [];
   const linhas = d.participantes.map((p) => {
     const r = d.registros[p.id] || {};
     const sem = d.semanas[p.id] || {};
     const celulas = d.domingos.map((dom) => {
       const w = sem[dom];
       if (!w) return '<td class="vazio">–</td>';
-      if (w.efeito_ruim) alertas.push({ nome: p.nome, whatsapp: p.whatsapp, dom, texto: w.efeito_texto });
-      return `<td>${w.nota ?? '–'} · ${w.dias_paz ?? '–'}d${w.efeito_ruim ? ' <b class="alerta">!</b>' : ''}</td>`;
+      const antiga = respostaAntiga(w);
+      if (w.efeito_ruim) alertas.push({ nome: p.nome, whatsapp: p.whatsapp, dom, texto: w.efeito_texto, antiga });
+      if (w.dificil) dificeis.push({ nome: p.nome, dom, texto: w.dificil_texto });
+      const marca = w.efeito_ruim ? ` <b class="alerta">${antiga ? '!*' : '!'}</b>` : '';
+      return `<td>${w.nota ?? '–'} · ${w.dias_paz ?? '–'}d${marca}${w.dificil ? ' <span class="dificil">dif.</span>' : ''}</td>`;
     }).join('');
     return `<tr><td>${linkFicha(p, chave)}</td><td>${linkZap(p.whatsapp)}</td><td>${p.nota_inicial ?? '–'} · ${p.dias_paz_inicial ?? '–'}d</td>${celulas}<td>${r.dias_praticados ?? 0}</td><td>${r.respiros ? `${r.respiros} · ${r.tensao_antes ?? '–'} → ${r.tensao_depois ?? '–'}` : '–'}</td><td>${r.dias_movimento ?? 0} · ${r.dias_vida ?? 0} · ${r.dias_contato ?? 0} · ${r.noites ?? 0} · ${r.encontros ?? 0}</td></tr>`;
   }).join('');
@@ -411,7 +439,8 @@ function htmlPainel(d, chave) {
     .filter((w) => w.duvida).map((w) => `<li><b>${esc(p.nome)}</b> (${esc(w.domingo)}): ${esc(w.duvida)}</li>`)).join('');
   const livres = d.participantes.flatMap((p) => Object.values(d.semanas[p.id] || {})
     .filter((w) => w.livre).map((w) => `<li><b>${esc(p.nome)}</b> (${esc(w.domingo)}): ${esc(w.livre).replace(/\n/g, '<br>')}</li>`)).join('');
-  const listaAlertas = alertas.map((a) => `<li><b>${esc(a.nome)}</b> · ${esc(a.whatsapp)} (${esc(a.dom)}): ${esc(a.texto || 'sem detalhe')}</li>`).join('');
+  const listaAlertas = alertas.map((a) => `<li><b>${esc(a.nome)}</b> · ${esc(a.whatsapp)} (${esc(a.dom)})${a.antiga ? ' <i>[pergunta antiga: fez mal ou ficou difícil]</i>' : ''}: ${esc(a.texto || 'sem detalhe')}</li>`).join('');
+  const listaDificeis = dificeis.map((a) => `<li><b>${esc(a.nome)}</b> (${esc(a.dom)}): ${esc(a.texto || 'sem detalhe')}</li>`).join('');
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Painel do piloto</title>
@@ -420,7 +449,7 @@ body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#faf8f3;c
 h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:28px}
 .tab{overflow-x:auto}table{border-collapse:collapse;min-width:100%;background:#fff}
 th,td{border:1px solid #e3ded2;padding:8px 10px;text-align:left;font-size:.95rem;white-space:nowrap}
-th{background:#efe9dc}.vazio{color:#aaa}.alerta{color:#b3261e}
+th{background:#efe9dc}.vazio{color:#aaa}.alerta{color:#b3261e}.dificil{color:#8a5a00;font-size:.85rem}
 .destaque{font-size:1.1rem}.suave{color:#6b675c;margin-top:-4px}h3{font-size:1rem;margin-top:20px}
 .grade th.nome{position:sticky;left:0;background:#fff;z-index:1;font-weight:normal}
 .grade thead th.nome{background:#efe9dc}
@@ -430,13 +459,14 @@ th{background:#efe9dc}.vazio{color:#aaa}.alerta{color:#b3261e}
 a.botao{display:inline-block;margin-top:8px;padding:10px 14px;background:#5b7f5a;color:#fff;border-radius:8px;text-decoration:none}
 </style></head><body>
 <h1>Painel do piloto · ${d.participantes.length} participantes</h1>
-<p>Cada domingo mostra a nota de satisfação (0 a 10) · os dias de paz na semana (0 a 7). "!" marca quem relatou algo que fez mal ou ficou difícil. A tensão (0 a 10) é a média dada antes e depois do suspiro fisiológico.</p>
+<p>Cada domingo mostra a nota de satisfação (0 a 10) · os dias de paz na semana (0 a 7). "!" marca quem disse que alguma prática fez mal; "!*" é resposta da pergunta antiga, que juntava "fez mal ou ficou difícil" (até 29/11); "dif." marca quem disse que alguma prática ficou difícil. A tensão (0 a 10) é a média dada antes e depois do suspiro fisiológico.</p>
 ${htmlDiaADia(d, chave)}
 <h2>Semanas e totais</h2>
 <div class="tab"><table><thead><tr><th>Nome</th><th>WhatsApp</th><th>Início (nota · dias de paz)</th>
 ${d.domingos.map((dom) => `<th>${esc(dom.slice(8, 10) + '/' + dom.slice(5, 7))}</th>`).join('')}<th>Dias praticados</th><th>Suspiros · tensão antes → depois</th><th>Dias: movimento · vida · gesto de carinho · noite · encontro</th></tr></thead>
 <tbody>${linhas || '<tr><td colspan="6">Ninguém entrou ainda.</td></tr>'}</tbody></table></div>
-<h2>Relatos de efeito ruim</h2><ul>${listaAlertas || '<li>Nenhum.</li>'}</ul>
+<h2>Alguma prática fez mal</h2><ul>${listaAlertas || '<li>Nenhum.</li>'}</ul>
+<h2>Alguma prática ficou difícil</h2><ul>${listaDificeis || '<li>Nenhuma.</li>'}</ul>
 <h2>Dúvidas</h2><ul>${duvidas || '<li>Nenhuma.</li>'}</ul>
 <h2>Espaço livre (desabafos, agradecimentos)</h2><ul>${livres || '<li>Nada ainda.</li>'}</ul>
 <a class="botao" href="/bemviver/painel?chave=${encodeURIComponent(chave)}&formato=csv">Baixar planilha (CSV)</a>
@@ -531,7 +561,8 @@ function htmlFicha(f, chave) {
   const evolucao = [`<tr><td>Cadastro (${dm(p.criado_em.slice(0, 10))})</td><td>${p.nota_inicial ?? '–'}</td><td>${p.dias_paz_inicial ?? '–'}</td><td></td></tr>`,
     ...f.semanas.map((w) => `<tr><td>Domingo ${dm(w.domingo)}</td><td>${w.nota ?? '–'}</td><td>${w.dias_paz ?? '–'}</td><td>${w.encontro ? `sim${w.encontro_com ? ` (${esc(w.encontro_com)})` : ''}` : 'não'}</td></tr>`)].join('');
   const textos = f.semanas.flatMap((w) => [
-    w.efeito_ruim ? `<li class="alerta"><b>${dm(w.domingo)} · algo fez mal:</b> ${esc(w.efeito_texto || 'sem detalhe')}</li>` : '',
+    w.efeito_ruim ? `<li class="alerta"><b>${dm(w.domingo)} · ${respostaAntiga(w) ? 'fez mal ou ficou difícil (pergunta antiga)' : 'alguma prática fez mal'}:</b> ${esc(w.efeito_texto || 'sem detalhe')}</li>` : '',
+    w.dificil ? `<li><b>${dm(w.domingo)} · alguma prática ficou difícil:</b> ${esc(w.dificil_texto || 'sem detalhe')}</li>` : '',
     w.duvida ? `<li><b>${dm(w.domingo)} · dúvida:</b> ${esc(w.duvida)}</li>` : '',
     w.livre ? `<li><b>${dm(w.domingo)} · espaço livre:</b> ${esc(w.livre).replace(/\n/g, '<br>')}</li>` : '',
   ]).join('');
