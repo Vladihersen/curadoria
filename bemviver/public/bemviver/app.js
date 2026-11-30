@@ -577,6 +577,77 @@ function ontem() {
   return isoLocal(d);
 }
 
+// ---------- Intenção da semana no alto da tela Hoje ----------
+// 30/11 (pedido do Vladimir): a intenção escrita no domingo aparece a semana toda no alto
+// da tela Hoje, para lembrar do compromisso. Ela fica só no celular (bemviver.intencoes),
+// guardada pela data do domingo em que foi escrita: a de 29/11 vale de 30/11 a 5/12.
+// No domingo seguinte, a antiga continua valendo até a pessoa escrever a nova.
+const PRIMEIRO_DOMINGO = '2026-11-29';
+
+function domingoAnterior(iso) {
+  const d = new Date(iso + 'T12:00:00');
+  d.setDate(d.getDate() - (d.getDay() === 0 ? 7 : d.getDay()));
+  return isoLocal(d);
+}
+
+// Domingo em que se escreve a intenção da semana corrente (hoje, se hoje for domingo).
+function chaveIntencaoDaSemana() {
+  const dia = hoje();
+  return new Date(dia + 'T12:00:00').getDay() === 0 ? dia : domingoAnterior(dia);
+}
+
+function intencaoDaSemana() {
+  const todas = ler('intencoes', {});
+  const dia = hoje();
+  const atual = chaveIntencaoDaSemana();
+  const domingoHoje = new Date(dia + 'T12:00:00').getDay() === 0;
+  const candidatas = domingoHoje
+    ? [atual, domingoAnterior(atual)] // domingo: a nova, ou a da semana que termina hoje
+    : [atual, domingoDaSemana()]; // escrita durante a semana na aba Domingo também vale
+  for (const k of candidatas) {
+    const t = (todas[k] || '').trim();
+    if (t && k >= PRIMEIRO_DOMINGO) return t;
+  }
+  return '';
+}
+
+function faixaIntencao() {
+  if (hoje() < PRIMEIRO_DOMINGO) return null; // na semana 1 ainda não havia intenção
+  const texto = intencaoDaSemana();
+  if (texto) {
+    return el('section', { class: 'faixa-intencao', 'aria-label': 'Minha intenção da semana' },
+      el('p', { class: 'pilar' }, 'Minha intenção da semana'),
+      el('p', { class: 'texto-intencao' }, texto),
+    );
+  }
+  // Sem intenção: um convite discreto, de uma linha.
+  const domingoHoje = new Date(hoje() + 'T12:00:00').getDay() === 0;
+  return el('button', { type: 'button', class: 'convite-intencao',
+    onclick: () => (domingoHoje ? irPara('domingo') : telaEscreverIntencao()) },
+  '✍️ Escrever minha intenção da semana');
+}
+
+function telaEscreverIntencao() {
+  const chave = chaveIntencaoDaSemana();
+  const campo = el('input', { type: 'text', id: 'intencao-semana', maxlength: '160', placeholder: 'Nesta semana, eu escolho...' });
+  const aviso = el('p', { role: 'status', class: 'ok' }, '');
+  const botao = el('button', { type: 'button', onclick: () => {
+    const t = campo.value.trim();
+    if (!t) { aviso.className = 'erro'; aviso.textContent = 'Escreva sua intenção antes de guardar.'; return; }
+    const todas = ler('intencoes', {});
+    todas[chave] = t;
+    gravar('intencoes', todas);
+    irPara('hoje');
+  } }, 'Guardar minha intenção');
+  subtela('A intenção da semana', el('section', { class: 'cartao' },
+    el('h2', {}, 'A intenção da semana'),
+    el('p', {}, 'Uma frase em primeira pessoa. A confiança em si se constrói cumprindo pequenas promessas que a gente faz para a gente.'),
+    el('label', { for: 'intencao-semana' }, 'Nesta semana, eu escolho...'), campo,
+    botao, aviso,
+    el('p', { class: 'suave' }, 'Fica só no seu celular e aparece no alto da tela Hoje até domingo.'),
+  ));
+}
+
 function telaHoje() {
   if (antesDoInicio()) return telaPreparacao();
   const dia = hoje();
@@ -766,7 +837,7 @@ function telaHoje() {
     itemMenu('🤝', 'Encontro de Verdade da semana', diaDoEncontro() ? 'feito nesta semana' : '', !!diaDoEncontro(), abrir(cEncontro, 'Encontro de Verdade')),
   ];
   if (ler('aberturaVista', 0) < semana) return mostrar(cFoco);
-  mostrar(cFoco, el('nav', { class: 'menu', 'aria-label': 'Práticas de hoje' }, ...itens),
+  mostrar(faixaIntencao(), cFoco, el('nav', { class: 'menu', 'aria-label': 'Práticas de hoje' }, ...itens),
     el('nav', { class: 'menu', 'aria-label': 'Dias anteriores' },
       itemMenu('📅', 'Meus dias anteriores', 'ver o que fiz em cada dia', false, () => telaMeusDias())),
     ...itensPreparo());
