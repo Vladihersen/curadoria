@@ -50,7 +50,7 @@ Depois do último ciclo, solte o controle e deixe a respiração voltar sozinha.
 
 ## A respiração 4-7-8 funciona?
 
-Repare na conta: o ar sai em 8 tempos e entra em 4. **A saída é duas vezes mais longa que a entrada**, e a expiração longa é o freio natural do coração. A cada saída lenta, o sistema nervoso inclina um pouco mais para o lado do repouso.
+Repare na conta: o ar sai em 8 tempos e entra em 4. **A saída é duas vezes mais longa que a entrada**, e a expiração longa é o freio natural do coração. A cada saída longa, o sistema nervoso inclina um pouco mais para o lado do repouso.
 
 Há também um efeito mais simples, e muito útil à noite: **contar ocupa a mente.** Enquanto você conta até 4, até 7 e até 8, não sobra muito espaço para repassar a conversa de hoje ou ensaiar a reunião de amanhã.
 
@@ -78,7 +78,7 @@ A respiração é a porta, mas a noite começa antes de deitar. Estes cuidados p
 
 ## Um cuidado importante
 
-A 4-7-8 segura o ar. Por isso não é indicada na gravidez, com pressão alta não controlada, glaucoma ou descolamento de retina, doença cardíaca grave ou marcapasso. Para quem está nesses casos, a **respiração coerente** é o melhor caminho: 5 segundos para o ar entrar e 5,5 para sair, só pelo nariz, sem pausas. Ela também acalma e é segura para quem tem histórico cardíaco, pressão alta ou está grávida. Eu explico as duas, e o suspiro fisiológico, em [3 respirações para ansiedade e sono](/blog/respiracao-para-ansiedade-e-sono/).
+A 4-7-8 segura o ar. Por isso não é indicada na gravidez, com pressão alta não controlada, glaucoma ou descolamento de retina, doença cardíaca grave ou marcapasso. Para quem está nesses casos, a **respiração coerente** é o melhor caminho: 5 segundos para o ar entrar e 5 para sair, só pelo nariz, sem pausas, de 3 a 5 minutos por dia. Ela também acalma e é segura para quem tem histórico cardíaco, pressão alta ou está grávida. Eu explico as duas, e o suspiro fisiológico, em [3 respirações para ansiedade e sono](/blog/respiracao-para-ansiedade-e-sono/).
 
 Se sentir tontura, volte a respirar normalmente. Se a insônia dura semanas, converse com o seu médico: respiração é cuidado, não substitui o acompanhamento.
 

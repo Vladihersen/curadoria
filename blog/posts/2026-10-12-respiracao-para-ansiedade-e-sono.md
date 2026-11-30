@@ -4,7 +4,7 @@ slug: respiracao-para-ansiedade-e-sono
 categoria: Neurobiologia Aplicada
 data: 2026-10-12
 leitura: 6
-resumo: "Qual a melhor respiração para ansiedade? Suspiro fisiológico, 4-7-8 para dormir e respiração coerente: como fazer cada uma em 1 minuto e o que a ciência diz."
+resumo: "Qual a melhor respiração para ansiedade? Suspiro fisiológico, 4-7-8 para dormir e respiração coerente: como fazer cada uma e o que a ciência diz."
 # Conferido com os e-books da Trilogia de Respiração (Vol. 1, 2 e 3) em 2026-10-08.
 ---
 
@@ -63,14 +63,14 @@ Entre um ciclo e outro, deixe uma pausa natural de 1 ou 2 tempos. Na primeira se
 
 **Quando usar:** nos dias de sobrecarga, mente dispersa e pouca paciência. É a prática de manutenção, não de emergência.
 
-**Como fazer:** sente-se confortável e respire só pelo nariz, sem pausas, em um ritmo contínuo: 5 segundos para o ar entrar e 5,5 segundos para sair, enchendo uns 80% dos pulmões. Dá cerca de seis respirações por minuto. Pratique de 5 a 20 minutos: 5 ao acordar, de 10 a 15 para descomprimir no fim do dia. Salivar mais ou sentir calor no peito é normal.
+**Como fazer:** sente-se confortável e respire só pelo nariz, sem pausas, em um ritmo contínuo: 5 segundos para o ar entrar e 5 segundos para sair, enchendo uns 80% dos pulmões. São seis respirações por minuto. Pratique de 3 a 5 minutos por dia. Salivar mais ou sentir calor no peito é normal.
 
-:::respiracao O ritmo da respiração coerente: contínuo, sem pausas, cerca de seis respirações por minuto
+:::respiracao O ritmo da respiração coerente: inspira 5, solta 5, contínuo, sem pausas
 inspira 5
-expira 5,5
+expira 5
 :::
 
-**Por que funciona:** nesse ritmo, a respiração e os batimentos entram em ressonância. A variabilidade da frequência cardíaca aumenta, que é um sinal de um sistema nervoso mais flexível e capaz de se recuperar do estresse. É como se coração e mente voltassem a andar no mesmo compasso.
+**Por que funciona:** nesse ritmo, a respiração e os batimentos entram em ressonância. A variabilidade da frequência cardíaca aumenta, que é um sinal de um sistema nervoso mais flexível e capaz de se recuperar do estresse. Coração, respiração e cérebro entram no mesmo compasso, em coerência.
 
 ## O que essas três práticas têm em comum
 
