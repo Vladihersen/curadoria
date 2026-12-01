@@ -33,15 +33,15 @@ A boa notícia vem de um estudo dos psicólogos E. J. Masicampo e Roy Baumeister
 
 A lista de janeiro faz exatamente isso. Quando você escreve um "J" ao lado de um item, não está desistindo dele. Está dando a ele um lugar e uma data. A mente entende e solta.
 
-## A prática, passo a passo
+## Para a lista de janeiro funcionar
 
-Leva um minuto, com papel e caneta.
+A prática do começo leva um minuto. Três cuidados fazem diferença:
 
-1. **De 0 a 10, quanto pesa o seu cansaço hoje?** Anote o número.
-2. **Escreva tudo o que está na sua cabeça para dezembro.** Sem organizar, sem julgar. Do presente da sogra ao exame que você vem adiando.
-3. **Escolha três itens que podem esperar até janeiro.** Escreva um "J" ao lado de cada um. Se ficar difícil escolher, pergunte: "se isto ficar para a segunda semana de janeiro, o que de grave acontece?". Quase sempre, nada.
-4. **Escolha um item para pedir a alguém.** Um nome, uma tarefa, um dia. (Se pedir ajuda é difícil para você, veja [Como pedir ajuda sem culpa](/blog/como-pedir-ajuda-sem-culpa/).)
-5. **Pergunte-se outra vez: de 0 a 10, quanto pesa agora?** Compare com o número do começo.
+**Escreva tudo, sem organizar.** Do presente da sogra ao exame que você vem adiando. O que fica só na cabeça continua tocando o alarme.
+
+**Na dúvida, faça uma pergunta.** Se ficar difícil escolher o que vai para janeiro, pergunte: "se isto ficar para a segunda semana de janeiro, o que de grave acontece?". Quase sempre, nada.
+
+**Passe um item adiante.** Além dos três "J", escolha uma tarefa para pedir a alguém, com nome, tarefa e dia. (Se pedir ajuda é difícil para você, veja [Como pedir ajuda sem culpa](/blog/como-pedir-ajuda-sem-culpa/).)
 
 Guarde o papel. Na primeira semana de janeiro, os itens com "J" estarão esperando, e você vai estar descansado para eles.
 
