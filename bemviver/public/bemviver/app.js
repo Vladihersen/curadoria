@@ -1835,10 +1835,11 @@ const FLORES_DA_SEMANA = [
 // Canteiros multicoloridos de 18 lugares, com espaço guardado para cada semana:
 // 6 girassóis (Corpo), 4 flores rosadas (Pessoas), 4 lilases e azuis (Encantamento) e
 // 4 margaridas (Sentido). O jardim começa com 12 canteiros.
-// - Semana 1: os girassóis enchem um canteiro de cada vez, de 6 em 6 (foi assim desde 23/11,
-//   e essas flores ficam exatamente onde estão).
-// - Semanas 2 a 4: cada flor vai para o canteiro com menos flores daquela semana (empate: o de
-//   número menor), então as cores se misturam em todos os canteiros.
+// - Toda semana enche UM canteiro de cada vez, na ordem: a flor da semana vai para o primeiro
+//   canteiro que ainda tem espaço para ela (6 girassóis, ou 4 das outras flores) e só passa
+//   para o próximo quando esse espaço acaba. Assim dá para ver as flores chegando num lugar
+//   só, e o resto do canteiro fica guardado para as flores das semanas seguintes.
+// - Os girassóis da semana 1 ficam exatamente onde estão desde 23/11.
 // - O que passar do espaço da semana em todos os canteiros vai para um canteiro novo, com o
 //   mesmo espaço por semana.
 // As flores entram numa ordem fixa (semana 1, depois 2...) e cada uma vai para um lugar que
@@ -1858,16 +1859,7 @@ function montarCanteiros(porSemana) {
     const w = i + 1;
     const espaco = ESPACO_POR_SEMANA[Math.min(i, ESPACO_POR_SEMANA.length - 1)];
     for (let j = 0; j < (qtd || 0); j++) {
-      let b = -1;
-      if (w === 1) {
-        b = camas.findIndex((c) => daSemana(c, 1) < espaco);
-      } else {
-        let menor = Infinity;
-        camas.forEach((c, k) => {
-          const n = daSemana(c, w);
-          if (n < espaco && n < menor) { menor = n; b = k; }
-        });
-      }
+      let b = camas.findIndex((c) => daSemana(c, w) < espaco);
       if (b < 0) { camas.push([]); b = camas.length - 1; }
       camas[b].push(w);
       ultima = b;
@@ -1875,7 +1867,7 @@ function montarCanteiros(porSemana) {
   });
   const visiveis = camas.filter((c) => c.length);
   if (!visiveis.length) visiveis.push([]);
-  // Os vazios só podem estar no fim da semana 1; antes de "ultima" não há canteiro vazio.
+  // Os vazios só podem estar no fim; antes de "ultima" não há canteiro vazio.
   return { camas: visiveis, ultima: Math.min(ultima, visiveis.length - 1) };
 }
 
@@ -1973,7 +1965,7 @@ function canteirosDoJardim(porSemana, semanaAtual) {
 let marcoDaVez = null;
 
 function conteudoJardim(m, semInternet) {
-  const explica = el('p', { class: 'suave' }, 'Cada pessoa que marca ao menos uma prática no dia planta uma flor, e toda flor é contada e desenhada. A cada semana, os mesmos canteiros ganham as flores do tema da semana e vão ficando cheios e coloridos. Nenhuma flor se apaga. Ninguém aparece pelo nome e ninguém vê quem praticou.');
+  const explica = el('p', { class: 'suave' }, 'Cada pessoa que marca ao menos uma prática no dia planta uma flor, e toda flor é contada e desenhada. A cada semana, as flores do tema da semana enchem um canteiro de cada vez, e cada canteiro guarda espaço para as flores das outras semanas, até ficar cheio e colorido. Nenhuma flor se apaga. Ninguém aparece pelo nome e ninguém vê quem praticou.');
   if (!m) {
     return el('section', { class: 'cartao jardim' },
       el('h2', {}, 'O jardim da turma'),
