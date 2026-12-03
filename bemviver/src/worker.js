@@ -21,7 +21,6 @@ const SCHEMA = [
      contato INTEGER NOT NULL DEFAULT 0,
      noite INTEGER NOT NULL DEFAULT 0,
      encontro INTEGER NOT NULL DEFAULT 0,
-     carta_escrita INTEGER NOT NULL DEFAULT 0,
      carta_entregue INTEGER NOT NULL DEFAULT 0,
      paz INTEGER,
      atualizado_em TEXT NOT NULL,
@@ -58,10 +57,8 @@ async function garantirTabelas(db) {
   // 26/11: coluna nova "encontro" (Encontro de Verdade marcado no dia). A tabela já existe
   // no banco do piloto, então a coluna entra por ALTER TABLE; se já existir, o erro é ignorado.
   try { await db.prepare('ALTER TABLE dia_registros ADD COLUMN encontro INTEGER NOT NULL DEFAULT 0').run(); } catch { /* já existe */ }
-  // 03/12: carta de gratidão da semana 2 (escrita e entregue), marcada no dia em que aconteceu.
-  for (const col of ['carta_escrita', 'carta_entregue']) {
-    try { await db.prepare(`ALTER TABLE dia_registros ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`).run(); } catch { /* já existe */ }
-  }
+  // 03/12: carta de gratidão da semana 2 entregue, marcada no dia em que aconteceu.
+  try { await db.prepare('ALTER TABLE dia_registros ADD COLUMN carta_entregue INTEGER NOT NULL DEFAULT 0').run(); } catch { /* já existe */ }
   // 29/11: "fez mal" e "ficou difícil" viraram duas perguntas no domingo. efeito_ruim passa a
   // ser só "fez mal"; a dificuldade vai para "dificil". Sem DEFAULT de propósito: nas respostas
   // antigas "dificil" fica NULL, e é assim que o painel sabe que a resposta veio da pergunta
@@ -76,7 +73,7 @@ const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 // Um dia conta como praticado (✓ no painel, flor no jardim) quando a pessoa marcou ao menos
 // uma prática. Inclui o Encontro de Verdade (26/11) e a carta de gratidão (03/12).
-const PRATICOU = 'respiros + movimento + vida + contato + noite + encontro + carta_escrita + carta_entregue > 0';
+const PRATICOU = 'respiros + movimento + vida + contato + noite + encontro + carta_entregue > 0';
 
 // Piloto de 23/11 a 20/12/2026. Mesma data de início do app (INICIO_PILOTO em app.js).
 const INICIO_PILOTO = '2026-11-23';
@@ -178,15 +175,15 @@ async function registro(request, env) {
   const paz = c.paz === true ? 1 : c.paz === false ? 0 : null;
   await env.DB.prepare(
     `INSERT INTO dia_registros (participante, dia, respiros, tensao_antes, tensao_depois, movimento, vida, contato, noite, encontro,
-       carta_escrita, carta_entregue, paz, atualizado_em)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       carta_entregue, paz, atualizado_em)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (participante, dia) DO UPDATE SET
        respiros = excluded.respiros, tensao_antes = excluded.tensao_antes, tensao_depois = excluded.tensao_depois,
        movimento = excluded.movimento, vida = excluded.vida, contato = excluded.contato,
-       noite = excluded.noite, encontro = excluded.encontro, carta_escrita = excluded.carta_escrita,
+       noite = excluded.noite, encontro = excluded.encontro,
        carta_entregue = excluded.carta_entregue, paz = excluded.paz, atualizado_em = excluded.atualizado_em`
   ).bind(c.id, c.dia, respiros, antes, depois, movimento, c.vida ? 1 : 0, c.contato ? 1 : 0, c.noite ? 1 : 0, c.encontro ? 1 : 0,
-    c.carta_escrita ? 1 : 0, c.carta_entregue ? 1 : 0, paz, new Date().toISOString()).run();
+    c.carta_entregue ? 1 : 0, paz, new Date().toISOString()).run();
   return json({ ok: true });
 }
 
@@ -294,7 +291,6 @@ async function dadosPainel(db) {
               ROUND(SUM(tensao_depois * respiros) / NULLIF(SUM(CASE WHEN tensao_depois IS NULL THEN 0 ELSE respiros END), 0), 1) AS tensao_depois,
               SUM(CASE WHEN movimento > 0 THEN 1 ELSE 0 END) AS dias_movimento,
               SUM(vida) AS dias_vida, SUM(contato) AS dias_contato, SUM(noite) AS noites, SUM(encontro) AS encontros,
-              MIN(CASE WHEN carta_escrita = 1 THEN dia END) AS carta_escrita_em,
               MIN(CASE WHEN carta_entregue = 1 THEN dia END) AS carta_entregue_em,
               SUM(CASE WHEN paz = 1 THEN 1 ELSE 0 END) AS dias_paz_marcados,
               SUM(CASE WHEN ${PRATICOU} THEN 1 ELSE 0 END) AS dias_praticados
@@ -414,7 +410,7 @@ function colunasMalDificil(w) {
 
 function csv(d) {
   const cab = ['nome', 'whatsapp', 'entrou_em', 'nota_inicial', 'dias_paz_inicial', 'dias_praticados', 'respiros', 'tensao_antes_media',
-    'tensao_depois_media', 'dias_movimento', 'dias_vida', 'dias_contato', 'noites', 'encontros_marcados', 'carta_escrita_em', 'carta_entregue_em', 'dias_paz_marcados',
+    'tensao_depois_media', 'dias_movimento', 'dias_vida', 'dias_contato', 'noites', 'encontros_marcados', 'carta_entregue_em', 'dias_paz_marcados',
     ...d.dias.map((dia) => `pratica_${dia}`),
     ...d.domingos.flatMap((dom) => [`nota_${dom}`, `dias_paz_${dom}`, `encontro_${dom}`, `encontro_com_${dom}`, `fez_mal_${dom}`, `fez_mal_texto_${dom}`, `ficou_dificil_${dom}`, `ficou_dificil_texto_${dom}`, `duvida_${dom}`, `espaco_livre_${dom}`])];
   const linhas = d.participantes.map((p) => {
@@ -422,7 +418,7 @@ function csv(d) {
     const sem = d.semanas[p.id] || {};
     return [p.nome, p.whatsapp, p.criado_em.slice(0, 10), p.nota_inicial, p.dias_paz_inicial ?? '', r.dias_praticados ?? 0,
       r.respiros ?? 0, r.tensao_antes ?? '', r.tensao_depois ?? '', r.dias_movimento ?? 0, r.dias_vida ?? 0,
-      r.dias_contato ?? 0, r.noites ?? 0, r.encontros ?? 0, r.carta_escrita_em ?? '', r.carta_entregue_em ?? '', r.dias_paz_marcados ?? 0,
+      r.dias_contato ?? 0, r.noites ?? 0, r.encontros ?? 0, r.carta_entregue_em ?? '', r.dias_paz_marcados ?? 0,
       ...d.dias.map((dia) => (d.praticas[p.id]?.has(dia) ? 'sim' : '')),
       ...d.domingos.flatMap((dom) => {
         const w = sem[dom] || {};
@@ -432,12 +428,9 @@ function csv(d) {
   return [cab, ...linhas].map((l) => l.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
 }
 
-// Carta de gratidão (semana 2): "entregue 02/12", "escrita 01/12" ou "–".
+// Carta de gratidão (semana 2): "entregue 02/12" ou "–".
 function celulaCarta(r) {
-  const dm2 = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-  if (r.carta_entregue_em) return `entregue ${dm2(r.carta_entregue_em)}`;
-  if (r.carta_escrita_em) return `escrita ${dm2(r.carta_escrita_em)}`;
-  return '–';
+  return r.carta_entregue_em ? `entregue ${r.carta_entregue_em.slice(8, 10)}/${r.carta_entregue_em.slice(5, 7)}` : '–';
 }
 
 function htmlPainel(d, chave) {
@@ -576,12 +569,11 @@ function htmlFicha(f, chave) {
     if (x && x.contato) feito.push('💛 gesto de carinho');
     if (x && x.noite) feito.push('🌙 noite');
     if (x && x.encontro) feito.push('🤝 Encontro de Verdade');
-    if (x && x.carta_escrita) feito.push('✉️ escreveu a carta de gratidão');
     if (x && x.carta_entregue) feito.push('✉️ entregou a carta de gratidão');
     const paz = x && x.paz === 1 ? 'sim' : x && x.paz === 0 ? 'não' : '–';
     return `<tr${dia === hojeBrasilia() ? ' class="hoje"' : ''}><td>${diaDaSemana(dia)} ${dm(dia)}</td><td>${feito.length ? feito.join('<br>') : '<span class="vazio">nada marcado</span>'}</td><td>${paz}</td></tr>`;
   }).join('');
-  const marcados = f.registros.filter((x) => x.dia >= INICIO_PILOTO && x.respiros + x.movimento + x.vida + x.contato + x.noite + x.encontro + (x.carta_escrita || 0) + (x.carta_entregue || 0) > 0).length;
+  const marcados = f.registros.filter((x) => x.dia >= INICIO_PILOTO && x.respiros + x.movimento + x.vida + x.contato + x.noite + x.encontro + (x.carta_entregue || 0) > 0).length;
   const evolucao = [`<tr><td>Cadastro (${dm(p.criado_em.slice(0, 10))})</td><td>${p.nota_inicial ?? '–'}</td><td>${p.dias_paz_inicial ?? '–'}</td><td></td></tr>`,
     ...f.semanas.map((w) => `<tr><td>Domingo ${dm(w.domingo)}</td><td>${w.nota ?? '–'}</td><td>${w.dias_paz ?? '–'}</td><td>${w.encontro ? `sim${w.encontro_com ? ` (${esc(w.encontro_com)})` : ''}` : 'não'}</td></tr>`)].join('');
   const textos = f.semanas.flatMap((w) => [
