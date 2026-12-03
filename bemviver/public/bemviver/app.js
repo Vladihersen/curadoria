@@ -514,7 +514,43 @@ function telaBoasVindas() {
 
 // ---------- Hoje ----------
 
-const REGISTRO_VAZIO = { respiros: [], movimento: 0, vida: false, contato: false, noite: false, encontro: false, carta_entregue: false, paz: null };
+// Desafios de uma vez no piloto, um por semana a partir da semana 2. Cada um tem um botão
+// só, conta como prática no dia em que foi marcado e fica disponível até o fim do piloto.
+// 03/12: carta de gratidão (semana 2). Proposta de 03/12: caminhada num lugar bonito
+// (semana 3) e Zona de Entusiasmo (semana 4), com os textos dos emails dessas semanas.
+const DESAFIOS = [
+  {
+    campo: 'carta_entregue', semana: 2, icone: '✉️', titulo: 'Carta de gratidão', pilar: 'Bem querer · semana 2',
+    textos: ['Escreva uma carta de gratidão a alguém vivo que fez diferença na sua vida. Depois, leia para a pessoa ou envie.'],
+    obs: 'Pode ser à mão ou no celular. O que você escreve não fica no app: aqui você só marca quando entregar.',
+    botao: 'Entreguei a carta', hoje: 'Você entregou a carta hoje. Que bom!', em: 'Você entregou a carta em', menu: 'entregue em',
+    depois: 'Dá para entregar mesmo depois desta semana. O botão fica aqui até o fim do piloto.',
+    linhaDia: 'Entreguei a carta de gratidão', resumo: 'Carta de gratidão: entregue em', resumoVazio: 'Carta de gratidão: ainda não marcada.',
+  },
+  {
+    campo: 'caminhada_longa', semana: 3, icone: '🌳', titulo: 'Caminhada num lugar bonito', pilar: 'Encantamento · semana 3',
+    textos: ['Uma vez nesta semana, faça uma caminhada mais longa num lugar bonito, sem celular, por uns 30 minutos.',
+      'Pode ser praia, parque, praça arborizada, uma rua de que você gosta. Ande devagar e repare: a cor das folhas, o som, o cheiro, o céu.'],
+    obs: 'Deixe o celular em casa ou guardado. Quando voltar, abra o app e marque.',
+    botao: 'Fiz a caminhada', hoje: 'Você fez a caminhada hoje. Que bom!', em: 'Você fez a caminhada em', menu: 'feita em',
+    depois: 'Dá para fazer mesmo depois desta semana. O botão fica aqui até o fim do piloto.',
+    linhaDia: 'Fiz a caminhada num lugar bonito', resumo: 'Caminhada num lugar bonito: feita em', resumoVazio: 'Caminhada num lugar bonito: ainda não marcada.',
+  },
+  {
+    campo: 'zona_entusiasmo', semana: 4, icone: '🧭', titulo: 'A minha Zona de Entusiasmo', pilar: 'Sentido · semana 4',
+    textos: ['Reserve um momento calmo e responda, por escrito, a duas perguntas:',
+      '1. Para quem a minha vida faz diferença?',
+      '2. O que eu faço com facilidade e entusiasmo e quero continuar fazendo?',
+      'Não precisa de resposta bonita nem definitiva. A primeira que vier já é uma pista.'],
+    obs: 'Escreva no papel ou no celular. O que você escreve não fica no app: aqui você só marca quando responder.',
+    botao: 'Respondi as duas perguntas', hoje: 'Você respondeu hoje. Que bom!', em: 'Você respondeu em', menu: 'respondida em',
+    depois: 'Dá para responder mesmo depois desta semana. O botão fica aqui até o fim do piloto.',
+    linhaDia: 'Respondi as perguntas da Zona de Entusiasmo', resumo: 'Zona de Entusiasmo: respondida em', resumoVazio: 'Zona de Entusiasmo: ainda não marcada.',
+  },
+];
+
+const REGISTRO_VAZIO = { respiros: [], movimento: 0, vida: false, contato: false, noite: false, encontro: false,
+  carta_entregue: false, caminhada_longa: false, zona_entusiasmo: false, paz: null };
 
 function registroDe(dia) {
   return { ...REGISTRO_VAZIO, ...(ler('registros', {})[dia] || {}) };
@@ -527,7 +563,8 @@ function mediaTensao(respiros) {
 }
 
 function praticou(reg) {
-  return reg.respiros.length > 0 || reg.movimento > 0 || reg.vida || reg.contato || reg.noite || reg.encontro || reg.carta_entregue;
+  return reg.respiros.length > 0 || reg.movimento > 0 || reg.vida || reg.contato || reg.noite || reg.encontro
+    || DESAFIOS.some((x) => reg[x.campo]);
 }
 
 // Dias de segunda a domingo da semana atual (a semana fecha no domingo).
@@ -542,12 +579,11 @@ function diaDoEncontro() {
   return diasDaSemanaAtual().find((d) => regs[d] && regs[d].encontro) || null;
 }
 
-// Carta de gratidão (prática da semana 2, uma vez no piloto): dia em que a pessoa marcou
-// que entregou a carta (ou null). Procura em todos os dias do piloto, porque a carta
-// pode ser entregue depois da semana 2.
-function diaDaCarta() {
+// Desafio de uma vez no piloto (carta, caminhada, Zona de Entusiasmo): dia em que a pessoa
+// marcou (ou null). Procura em todos os dias do piloto, porque dá para fazer depois da semana.
+function diaDoDesafio(campo) {
   const regs = ler('registros', {});
-  return Object.keys(regs).sort().find((d) => d >= INICIO_PILOTO && regs[d] && regs[d].carta_entregue) || null;
+  return Object.keys(regs).sort().find((d) => d >= INICIO_PILOTO && regs[d] && regs[d][campo]) || null;
 }
 
 function salvarRegistro(dia, reg) {
@@ -562,7 +598,7 @@ function salvarRegistro(dia, reg) {
     tensao_antes: m ? Math.round(m.antes * 10) / 10 : null,
     tensao_depois: m ? Math.round(m.depois * 10) / 10 : null,
     movimento: reg.movimento, vida: reg.vida, contato: reg.contato, noite: reg.noite, encontro: reg.encontro,
-    carta_entregue: !!reg.carta_entregue, paz: reg.paz,
+    ...Object.fromEntries(DESAFIOS.map((x) => [x.campo, !!reg[x.campo]])), paz: reg.paz,
   });
   if (!jaTinhaFlor && praticou(reg) && dia === hoje() && !antesDoInicio()) avisarFlorPlantada(dia);
 }
@@ -825,35 +861,38 @@ function telaHoje() {
   );
   mostrarDiaEncontro();
 
-  // 03/12 (pedido do Vladimir): marcar que a carta de gratidão da semana 2 foi entregue.
-  // Um botão só. O texto da carta não passa pelo app. Como o Encontro de Verdade, a marca
-  // fica no dia em que foi feita e o cartão continua marcado nos dias seguintes.
-  const cCarta = el('section', { class: 'cartao' },
-    el('p', { class: 'pilar' }, 'Bem querer · semana 2'),
-    el('h2', {}, 'Carta de gratidão'),
-    el('p', {}, 'Escreva uma carta de gratidão a alguém vivo que fez diferença na sua vida. Depois, leia para a pessoa ou envie.'),
-    el('p', { class: 'suave' }, 'Pode ser à mão ou no celular. O que você escreve não fica no app: aqui você só marca quando entregar.'),
-  );
-  const notaCarta = el('p', { class: 'resultado' });
-  const mostrarCarta = () => {
-    const d = diaDaCarta();
-    notaCarta.hidden = !d;
-    notaCarta.textContent = d ? (d === dia ? 'Você entregou a carta hoje. Que bom!' : `Você entregou a carta em ${dataCurta(d)}. Que bom!`) : '';
-    marcar(cCarta, !!d);
+  // Desafios de uma vez no piloto (carta, caminhada, Zona de Entusiasmo): um botão só cada.
+  // O que a pessoa escreve não passa pelo app. Como o Encontro de Verdade, a marca fica no
+  // dia em que foi feita e o cartão continua marcado nos dias seguintes.
+  const cartaoDesafio = (x) => {
+    const c = el('section', { class: 'cartao' },
+      el('p', { class: 'pilar' }, x.pilar),
+      el('h2', {}, x.titulo),
+      ...x.textos.map((t) => el('p', {}, t)),
+      el('p', { class: 'suave' }, x.obs),
+    );
+    const nota = el('p', { class: 'resultado' });
+    const mostrarNota = () => {
+      const d = diaDoDesafio(x.campo);
+      nota.hidden = !d;
+      nota.textContent = d ? (d === dia ? x.hoje : `${x.em} ${dataCurta(d)}. Que bom!`) : '';
+      marcar(c, !!d);
+    };
+    c.append(
+      nota,
+      botaoMarcar(x.botao, !!diaDoDesafio(x.campo), (v) => {
+        const d = v ? dia : diaDoDesafio(x.campo);
+        if (!d) return;
+        const r = d === dia ? reg : registroDe(d);
+        r[x.campo] = v;
+        salvarRegistro(d, r);
+        mostrarNota();
+      }),
+      el('p', { class: 'suave' }, x.depois),
+    );
+    mostrarNota();
+    return c;
   };
-  cCarta.append(
-    notaCarta,
-    botaoMarcar('Entreguei a carta', !!diaDaCarta(), (v) => {
-      const d = v ? dia : diaDaCarta();
-      if (!d) return;
-      const r = d === dia ? reg : registroDe(d);
-      r.carta_entregue = v;
-      salvarRegistro(d, r);
-      mostrarCarta();
-    }),
-    el('p', { class: 'suave' }, 'Dá para entregar mesmo depois desta semana. O botão fica aqui até o fim do piloto.'),
-  );
-  mostrarCarta();
 
   const cManha = el('section', { class: 'cartao' },
     el('p', { class: 'pilar' }, 'Manhã'),
@@ -875,11 +914,12 @@ function telaHoje() {
     itemMenu('🌙', 'Noite: prática guiada', '', !!reg.noite, abrir(telaNoite, 'Noite')),
     itemMenu('🤝', 'Encontro de Verdade da semana', diaDoEncontro() ? 'feito nesta semana' : '', !!diaDoEncontro(), abrir(cEncontro, 'Encontro de Verdade')),
   ];
-  // A carta aparece a partir da semana 2 e fica até o fim, para quem entregar mais tarde.
-  if (semana >= 2) {
-    const ent = diaDaCarta();
-    itens.push(itemMenu('✉️', 'Carta de gratidão', ent ? `entregue em ${dataCurta(ent)}` : '', !!ent, abrir(cCarta, 'Carta de gratidão')));
-  }
+  // Cada desafio aparece a partir da sua semana e fica até o fim, para quem fizer mais tarde.
+  // O da semana atual vem primeiro.
+  DESAFIOS.filter((x) => semana >= x.semana).sort((a, b) => b.semana - a.semana).forEach((x) => {
+    const d = diaDoDesafio(x.campo);
+    itens.push(itemMenu(x.icone, x.titulo, d ? `${x.menu} ${dataCurta(d)}` : '', !!d, () => subtela(x.titulo, cartaoDesafio(x))));
+  });
   if (ler('aberturaVista', 0) < semana) return mostrar(cFoco);
   mostrar(faixaIntencao(), cFoco, el('nav', { class: 'menu', 'aria-label': 'Práticas de hoje' }, ...itens),
     el('nav', { class: 'menu', 'aria-label': 'Dias anteriores' },
@@ -962,7 +1002,7 @@ function telaUmDia(iso) {
     linha(!!reg.noite, 'Prática da noite'),
   ];
   if (reg.encontro) itens.push(linha(true, 'Encontro de Verdade'));
-  if (reg.carta_entregue) itens.push(linha(true, 'Entreguei a carta de gratidão'));
+  DESAFIOS.forEach((x) => { if (reg[x.campo]) itens.push(linha(true, x.linhaDia)); });
   const paz = reg.paz === true ? 'Sim' : reg.paz === false ? 'Não' : 'não respondido';
   const boas = (ler('boas', {})[iso] || []).map((t) => (t || '').trim()).filter(Boolean);
   const escrita = (ler('escrita', {})[iso] || '').trim();
@@ -1714,13 +1754,13 @@ function telaDomingo() {
           ? el('p', { class: 'resultado' }, `🤝 Encontro de Verdade: feito em ${dataCurta(d.iso)} (${d.nome}).`)
           : el('p', { class: 'suave' }, '🤝 Encontro de Verdade: ainda não marcado nesta semana.');
       })(),
-      // 03/12: na semana 2 (e depois), a carta de gratidão marcada aparece no resumo.
-      (() => {
-        if (semana < 2) return null;
-        const ent = diaDaCarta();
-        if (ent) return el('p', { class: 'resultado' }, `✉️ Carta de gratidão: entregue em ${dataCurta(ent)}.`);
-        return semana === 2 ? el('p', { class: 'suave' }, '✉️ Carta de gratidão: ainda não marcada.') : null;
-      })(),
+      // 03/12: os desafios já liberados aparecem no resumo quando marcados; o da semana
+      // aparece também quando ainda não foi marcado.
+      ...DESAFIOS.filter((x) => semana >= x.semana).map((x) => {
+        const d = diaDoDesafio(x.campo);
+        if (d) return el('p', { class: 'resultado' }, `${x.icone} ${x.resumo} ${dataCurta(d)}.`);
+        return semana === x.semana ? el('p', { class: 'suave' }, `${x.icone} ${x.resumoVazio}`) : null;
+      }),
       tensao ? el('p', { class: 'resultado' }, `${respirosSemana.length === 1 ? 'Na vez em que você fez o suspiro fisiológico' : `Nas ${respirosSemana.length} vezes em que você fez o suspiro fisiológico`} nesta semana, sua tensão foi em média de ${virgula(tensao.antes)} para ${virgula(tensao.depois)}.`) : null,
       diasFeitos < 7 ? el('p', {}, 'Teve dia em branco? Tudo bem. Recomeçar sem culpa faz parte do método.') : null,
       selo,

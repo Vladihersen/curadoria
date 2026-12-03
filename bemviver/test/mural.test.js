@@ -133,3 +133,17 @@ test('carta de gratidão entregue fica gravada e conta como prática', async () 
   const m = await r.json();
   assert.ok(m.flores_total >= 1);
 });
+
+test('caminhada da semana 3 e Zona de Entusiasmo da semana 4 ficam gravadas e contam como prática', async () => {
+  const env = await ambiente();
+  const id = await cadastrar(env, 'Desafios Teste', '21 96666-5555');
+  await marcar(env, id, '2026-12-09', { caminhada_longa: true });
+  await marcar(env, id, '2026-12-16', { zona_entusiasmo: true });
+  const a = await env.DB.prepare('SELECT caminhada_longa FROM dia_registros WHERE participante = ? AND dia = ?').bind(id, '2026-12-09').first();
+  const b = await env.DB.prepare('SELECT zona_entusiasmo FROM dia_registros WHERE participante = ? AND dia = ?').bind(id, '2026-12-16').first();
+  assert.equal(a.caminhada_longa, 1);
+  assert.equal(b.zona_entusiasmo, 1);
+  const r = await mural(post('mural', { id }), env, '2026-12-16');
+  const m = await r.json();
+  assert.ok(m.flores_total >= 2);
+});

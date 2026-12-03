@@ -22,6 +22,8 @@ const SCHEMA = [
      noite INTEGER NOT NULL DEFAULT 0,
      encontro INTEGER NOT NULL DEFAULT 0,
      carta_entregue INTEGER NOT NULL DEFAULT 0,
+     caminhada_longa INTEGER NOT NULL DEFAULT 0,
+     zona_entusiasmo INTEGER NOT NULL DEFAULT 0,
      paz INTEGER,
      atualizado_em TEXT NOT NULL,
      PRIMARY KEY (participante, dia)
@@ -59,6 +61,9 @@ async function garantirTabelas(db) {
   try { await db.prepare('ALTER TABLE dia_registros ADD COLUMN encontro INTEGER NOT NULL DEFAULT 0').run(); } catch { /* já existe */ }
   // 03/12: carta de gratidão da semana 2 entregue, marcada no dia em que aconteceu.
   try { await db.prepare('ALTER TABLE dia_registros ADD COLUMN carta_entregue INTEGER NOT NULL DEFAULT 0').run(); } catch { /* já existe */ }
+  // Desafios das semanas 3 (caminhada num lugar bonito) e 4 (Zona de Entusiasmo), mesma lógica da carta.
+  try { await db.prepare('ALTER TABLE dia_registros ADD COLUMN caminhada_longa INTEGER NOT NULL DEFAULT 0').run(); } catch { /* já existe */ }
+  try { await db.prepare('ALTER TABLE dia_registros ADD COLUMN zona_entusiasmo INTEGER NOT NULL DEFAULT 0').run(); } catch { /* já existe */ }
   // 29/11: "fez mal" e "ficou difícil" viraram duas perguntas no domingo. efeito_ruim passa a
   // ser só "fez mal"; a dificuldade vai para "dificil". Sem DEFAULT de propósito: nas respostas
   // antigas "dificil" fica NULL, e é assim que o painel sabe que a resposta veio da pergunta
@@ -72,8 +77,9 @@ async function garantirTabelas(db) {
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 // Um dia conta como praticado (✓ no painel, flor no jardim) quando a pessoa marcou ao menos
-// uma prática. Inclui o Encontro de Verdade (26/11) e a carta de gratidão (03/12).
-const PRATICOU = 'respiros + movimento + vida + contato + noite + encontro + carta_entregue > 0';
+// uma prática. Inclui o Encontro de Verdade (26/11) e os desafios das semanas 2 a 4: carta de
+// gratidão, caminhada num lugar bonito e Zona de Entusiasmo (03/12).
+const PRATICOU = 'respiros + movimento + vida + contato + noite + encontro + carta_entregue + caminhada_longa + zona_entusiasmo > 0';
 
 // Piloto de 23/11 a 20/12/2026. Mesma data de início do app (INICIO_PILOTO em app.js).
 const INICIO_PILOTO = '2026-11-23';
@@ -175,15 +181,16 @@ async function registro(request, env) {
   const paz = c.paz === true ? 1 : c.paz === false ? 0 : null;
   await env.DB.prepare(
     `INSERT INTO dia_registros (participante, dia, respiros, tensao_antes, tensao_depois, movimento, vida, contato, noite, encontro,
-       carta_entregue, paz, atualizado_em)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       carta_entregue, caminhada_longa, zona_entusiasmo, paz, atualizado_em)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (participante, dia) DO UPDATE SET
        respiros = excluded.respiros, tensao_antes = excluded.tensao_antes, tensao_depois = excluded.tensao_depois,
        movimento = excluded.movimento, vida = excluded.vida, contato = excluded.contato,
        noite = excluded.noite, encontro = excluded.encontro,
-       carta_entregue = excluded.carta_entregue, paz = excluded.paz, atualizado_em = excluded.atualizado_em`
+       carta_entregue = excluded.carta_entregue, caminhada_longa = excluded.caminhada_longa,
+       zona_entusiasmo = excluded.zona_entusiasmo, paz = excluded.paz, atualizado_em = excluded.atualizado_em`
   ).bind(c.id, c.dia, respiros, antes, depois, movimento, c.vida ? 1 : 0, c.contato ? 1 : 0, c.noite ? 1 : 0, c.encontro ? 1 : 0,
-    c.carta_entregue ? 1 : 0, paz, new Date().toISOString()).run();
+    c.carta_entregue ? 1 : 0, c.caminhada_longa ? 1 : 0, c.zona_entusiasmo ? 1 : 0, paz, new Date().toISOString()).run();
   return json({ ok: true });
 }
 
@@ -292,6 +299,8 @@ async function dadosPainel(db) {
               SUM(CASE WHEN movimento > 0 THEN 1 ELSE 0 END) AS dias_movimento,
               SUM(vida) AS dias_vida, SUM(contato) AS dias_contato, SUM(noite) AS noites, SUM(encontro) AS encontros,
               MIN(CASE WHEN carta_entregue = 1 THEN dia END) AS carta_entregue_em,
+              MIN(CASE WHEN caminhada_longa = 1 THEN dia END) AS caminhada_longa_em,
+              MIN(CASE WHEN zona_entusiasmo = 1 THEN dia END) AS zona_entusiasmo_em,
               SUM(CASE WHEN paz = 1 THEN 1 ELSE 0 END) AS dias_paz_marcados,
               SUM(CASE WHEN ${PRATICOU} THEN 1 ELSE 0 END) AS dias_praticados
        FROM dia_registros GROUP BY participante`
@@ -410,7 +419,7 @@ function colunasMalDificil(w) {
 
 function csv(d) {
   const cab = ['nome', 'whatsapp', 'entrou_em', 'nota_inicial', 'dias_paz_inicial', 'dias_praticados', 'respiros', 'tensao_antes_media',
-    'tensao_depois_media', 'dias_movimento', 'dias_vida', 'dias_contato', 'noites', 'encontros_marcados', 'carta_entregue_em', 'dias_paz_marcados',
+    'tensao_depois_media', 'dias_movimento', 'dias_vida', 'dias_contato', 'noites', 'encontros_marcados', 'carta_entregue_em', 'caminhada_longa_em', 'zona_entusiasmo_em', 'dias_paz_marcados',
     ...d.dias.map((dia) => `pratica_${dia}`),
     ...d.domingos.flatMap((dom) => [`nota_${dom}`, `dias_paz_${dom}`, `encontro_${dom}`, `encontro_com_${dom}`, `fez_mal_${dom}`, `fez_mal_texto_${dom}`, `ficou_dificil_${dom}`, `ficou_dificil_texto_${dom}`, `duvida_${dom}`, `espaco_livre_${dom}`])];
   const linhas = d.participantes.map((p) => {
@@ -418,7 +427,7 @@ function csv(d) {
     const sem = d.semanas[p.id] || {};
     return [p.nome, p.whatsapp, p.criado_em.slice(0, 10), p.nota_inicial, p.dias_paz_inicial ?? '', r.dias_praticados ?? 0,
       r.respiros ?? 0, r.tensao_antes ?? '', r.tensao_depois ?? '', r.dias_movimento ?? 0, r.dias_vida ?? 0,
-      r.dias_contato ?? 0, r.noites ?? 0, r.encontros ?? 0, r.carta_entregue_em ?? '', r.dias_paz_marcados ?? 0,
+      r.dias_contato ?? 0, r.noites ?? 0, r.encontros ?? 0, r.carta_entregue_em ?? '', r.caminhada_longa_em ?? '', r.zona_entusiasmo_em ?? '', r.dias_paz_marcados ?? 0,
       ...d.dias.map((dia) => (d.praticas[p.id]?.has(dia) ? 'sim' : '')),
       ...d.domingos.flatMap((dom) => {
         const w = sem[dom] || {};
@@ -428,9 +437,11 @@ function csv(d) {
   return [cab, ...linhas].map((l) => l.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
 }
 
-// Carta de gratidão (semana 2): "entregue 02/12" ou "–".
-function celulaCarta(r) {
-  return r.carta_entregue_em ? `entregue ${r.carta_entregue_em.slice(8, 10)}/${r.carta_entregue_em.slice(5, 7)}` : '–';
+// Desafios de uma vez no piloto: carta (semana 2), caminhada (3), Zona de Entusiasmo (4).
+// Cada um vira "02/12" (dia em que marcou) ou "–", na ordem carta · caminhada · zona.
+function celulaDesafios(r) {
+  const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '–');
+  return [r.carta_entregue_em, r.caminhada_longa_em, r.zona_entusiasmo_em].map(dm).join(' · ');
 }
 
 function htmlPainel(d, chave) {
@@ -448,7 +459,7 @@ function htmlPainel(d, chave) {
       const marca = w.efeito_ruim ? ` <b class="alerta">${antiga ? '!*' : '!'}</b>` : '';
       return `<td>${w.nota ?? '–'} · ${w.dias_paz ?? '–'}d${marca}${w.dificil ? ' <span class="dificil">dif.</span>' : ''}</td>`;
     }).join('');
-    return `<tr><td>${linkFicha(p, chave)}</td><td>${linkZap(p.whatsapp)}</td><td>${p.nota_inicial ?? '–'} · ${p.dias_paz_inicial ?? '–'}d</td>${celulas}<td>${r.dias_praticados ?? 0}</td><td>${r.respiros ? `${r.respiros} · ${r.tensao_antes ?? '–'} → ${r.tensao_depois ?? '–'}` : '–'}</td><td>${r.dias_movimento ?? 0} · ${r.dias_vida ?? 0} · ${r.dias_contato ?? 0} · ${r.noites ?? 0} · ${r.encontros ?? 0}</td><td>${celulaCarta(r)}</td></tr>`;
+    return `<tr><td>${linkFicha(p, chave)}</td><td>${linkZap(p.whatsapp)}</td><td>${p.nota_inicial ?? '–'} · ${p.dias_paz_inicial ?? '–'}d</td>${celulas}<td>${r.dias_praticados ?? 0}</td><td>${r.respiros ? `${r.respiros} · ${r.tensao_antes ?? '–'} → ${r.tensao_depois ?? '–'}` : '–'}</td><td>${r.dias_movimento ?? 0} · ${r.dias_vida ?? 0} · ${r.dias_contato ?? 0} · ${r.noites ?? 0} · ${r.encontros ?? 0}</td><td>${celulaDesafios(r)}</td></tr>`;
   }).join('');
   const duvidas = d.participantes.flatMap((p) => Object.values(d.semanas[p.id] || {})
     .filter((w) => w.duvida).map((w) => `<li><b>${esc(p.nome)}</b> (${esc(w.domingo)}): ${esc(w.duvida)}</li>`)).join('');
@@ -478,7 +489,7 @@ a.botao{display:inline-block;margin-top:8px;padding:10px 14px;background:#5b7f5a
 ${htmlDiaADia(d, chave)}
 <h2>Semanas e totais</h2>
 <div class="tab"><table><thead><tr><th>Nome</th><th>WhatsApp</th><th>Início (nota · dias de paz)</th>
-${d.domingos.map((dom) => `<th>${esc(dom.slice(8, 10) + '/' + dom.slice(5, 7))}</th>`).join('')}<th>Dias praticados</th><th>Suspiros · tensão antes → depois</th><th>Dias: movimento · vida · gesto de carinho · noite · encontro</th><th>Carta de gratidão</th></tr></thead>
+${d.domingos.map((dom) => `<th>${esc(dom.slice(8, 10) + '/' + dom.slice(5, 7))}</th>`).join('')}<th>Dias praticados</th><th>Suspiros · tensão antes → depois</th><th>Dias: movimento · vida · gesto de carinho · noite · encontro</th><th>Desafios: carta · caminhada · Zona de Entusiasmo</th></tr></thead>
 <tbody>${linhas || '<tr><td colspan="7">Ninguém entrou ainda.</td></tr>'}</tbody></table></div>
 <h2>Alguma prática fez mal</h2><ul>${listaAlertas || '<li>Nenhum.</li>'}</ul>
 <h2>Alguma prática ficou difícil</h2><ul>${listaDificeis || '<li>Nenhuma.</li>'}</ul>
@@ -570,10 +581,12 @@ function htmlFicha(f, chave) {
     if (x && x.noite) feito.push('🌙 noite');
     if (x && x.encontro) feito.push('🤝 Encontro de Verdade');
     if (x && x.carta_entregue) feito.push('✉️ entregou a carta de gratidão');
+    if (x && x.caminhada_longa) feito.push('🌳 fez a caminhada num lugar bonito');
+    if (x && x.zona_entusiasmo) feito.push('🧭 respondeu às perguntas da Zona de Entusiasmo');
     const paz = x && x.paz === 1 ? 'sim' : x && x.paz === 0 ? 'não' : '–';
     return `<tr${dia === hojeBrasilia() ? ' class="hoje"' : ''}><td>${diaDaSemana(dia)} ${dm(dia)}</td><td>${feito.length ? feito.join('<br>') : '<span class="vazio">nada marcado</span>'}</td><td>${paz}</td></tr>`;
   }).join('');
-  const marcados = f.registros.filter((x) => x.dia >= INICIO_PILOTO && x.respiros + x.movimento + x.vida + x.contato + x.noite + x.encontro + (x.carta_entregue || 0) > 0).length;
+  const marcados = f.registros.filter((x) => x.dia >= INICIO_PILOTO && x.respiros + x.movimento + x.vida + x.contato + x.noite + x.encontro + (x.carta_entregue || 0) + (x.caminhada_longa || 0) + (x.zona_entusiasmo || 0) > 0).length;
   const evolucao = [`<tr><td>Cadastro (${dm(p.criado_em.slice(0, 10))})</td><td>${p.nota_inicial ?? '–'}</td><td>${p.dias_paz_inicial ?? '–'}</td><td></td></tr>`,
     ...f.semanas.map((w) => `<tr><td>Domingo ${dm(w.domingo)}</td><td>${w.nota ?? '–'}</td><td>${w.dias_paz ?? '–'}</td><td>${w.encontro ? `sim${w.encontro_com ? ` (${esc(w.encontro_com)})` : ''}` : 'não'}</td></tr>`)].join('');
   const textos = f.semanas.flatMap((w) => [
