@@ -514,7 +514,7 @@ function telaBoasVindas() {
 
 // ---------- Hoje ----------
 
-const REGISTRO_VAZIO = { respiros: [], movimento: 0, vida: false, contato: false, noite: false, encontro: false, paz: null };
+const REGISTRO_VAZIO = { respiros: [], movimento: 0, vida: false, contato: false, noite: false, encontro: false, carta_entregue: false, paz: null };
 
 function registroDe(dia) {
   return { ...REGISTRO_VAZIO, ...(ler('registros', {})[dia] || {}) };
@@ -527,7 +527,7 @@ function mediaTensao(respiros) {
 }
 
 function praticou(reg) {
-  return reg.respiros.length > 0 || reg.movimento > 0 || reg.vida || reg.contato || reg.noite || reg.encontro;
+  return reg.respiros.length > 0 || reg.movimento > 0 || reg.vida || reg.contato || reg.noite || reg.encontro || reg.carta_entregue;
 }
 
 // Dias de segunda a domingo da semana atual (a semana fecha no domingo).
@@ -542,6 +542,14 @@ function diaDoEncontro() {
   return diasDaSemanaAtual().find((d) => regs[d] && regs[d].encontro) || null;
 }
 
+// Carta de gratidão (prática da semana 2, uma vez no piloto): dia em que a pessoa marcou
+// que entregou a carta (ou null). Procura em todos os dias do piloto, porque a carta
+// pode ser entregue depois da semana 2.
+function diaDaCarta() {
+  const regs = ler('registros', {});
+  return Object.keys(regs).sort().find((d) => d >= INICIO_PILOTO && regs[d] && regs[d].carta_entregue) || null;
+}
+
 function salvarRegistro(dia, reg) {
   const todos = ler('registros', {});
   const jaTinhaFlor = todos[dia] ? praticou({ ...REGISTRO_VAZIO, ...todos[dia] }) : false;
@@ -553,7 +561,8 @@ function salvarRegistro(dia, reg) {
     respiros: reg.respiros.length,
     tensao_antes: m ? Math.round(m.antes * 10) / 10 : null,
     tensao_depois: m ? Math.round(m.depois * 10) / 10 : null,
-    movimento: reg.movimento, vida: reg.vida, contato: reg.contato, noite: reg.noite, encontro: reg.encontro, paz: reg.paz,
+    movimento: reg.movimento, vida: reg.vida, contato: reg.contato, noite: reg.noite, encontro: reg.encontro,
+    carta_entregue: !!reg.carta_entregue, paz: reg.paz,
   });
   if (!jaTinhaFlor && praticou(reg) && dia === hoje() && !antesDoInicio()) avisarFlorPlantada(dia);
 }
@@ -816,6 +825,36 @@ function telaHoje() {
   );
   mostrarDiaEncontro();
 
+  // 03/12 (pedido do Vladimir): marcar que a carta de gratidão da semana 2 foi entregue.
+  // Um botão só. O texto da carta não passa pelo app. Como o Encontro de Verdade, a marca
+  // fica no dia em que foi feita e o cartão continua marcado nos dias seguintes.
+  const cCarta = el('section', { class: 'cartao' },
+    el('p', { class: 'pilar' }, 'Bem querer · semana 2'),
+    el('h2', {}, 'Carta de gratidão'),
+    el('p', {}, 'Escreva uma carta de gratidão a alguém vivo que fez diferença na sua vida. Depois, leia para a pessoa ou envie.'),
+    el('p', { class: 'suave' }, 'Pode ser à mão ou no celular. O que você escreve não fica no app: aqui você só marca quando entregar.'),
+  );
+  const notaCarta = el('p', { class: 'resultado' });
+  const mostrarCarta = () => {
+    const d = diaDaCarta();
+    notaCarta.hidden = !d;
+    notaCarta.textContent = d ? (d === dia ? 'Você entregou a carta hoje. Que bom!' : `Você entregou a carta em ${dataCurta(d)}. Que bom!`) : '';
+    marcar(cCarta, !!d);
+  };
+  cCarta.append(
+    notaCarta,
+    botaoMarcar('Entreguei a carta', !!diaDaCarta(), (v) => {
+      const d = v ? dia : diaDaCarta();
+      if (!d) return;
+      const r = d === dia ? reg : registroDe(d);
+      r.carta_entregue = v;
+      salvarRegistro(d, r);
+      mostrarCarta();
+    }),
+    el('p', { class: 'suave' }, 'Dá para entregar mesmo depois desta semana. O botão fica aqui até o fim do piloto.'),
+  );
+  mostrarCarta();
+
   const cManha = el('section', { class: 'cartao' },
     el('p', { class: 'pilar' }, 'Manhã'),
     el('h2', {}, 'O começo do dia'),
@@ -836,6 +875,11 @@ function telaHoje() {
     itemMenu('🌙', 'Noite: prática guiada', '', !!reg.noite, abrir(telaNoite, 'Noite')),
     itemMenu('🤝', 'Encontro de Verdade da semana', diaDoEncontro() ? 'feito nesta semana' : '', !!diaDoEncontro(), abrir(cEncontro, 'Encontro de Verdade')),
   ];
+  // A carta aparece a partir da semana 2 e fica até o fim, para quem entregar mais tarde.
+  if (semana >= 2) {
+    const ent = diaDaCarta();
+    itens.push(itemMenu('✉️', 'Carta de gratidão', ent ? `entregue em ${dataCurta(ent)}` : '', !!ent, abrir(cCarta, 'Carta de gratidão')));
+  }
   if (ler('aberturaVista', 0) < semana) return mostrar(cFoco);
   mostrar(faixaIntencao(), cFoco, el('nav', { class: 'menu', 'aria-label': 'Práticas de hoje' }, ...itens),
     el('nav', { class: 'menu', 'aria-label': 'Dias anteriores' },
@@ -918,6 +962,7 @@ function telaUmDia(iso) {
     linha(!!reg.noite, 'Prática da noite'),
   ];
   if (reg.encontro) itens.push(linha(true, 'Encontro de Verdade'));
+  if (reg.carta_entregue) itens.push(linha(true, 'Entreguei a carta de gratidão'));
   const paz = reg.paz === true ? 'Sim' : reg.paz === false ? 'Não' : 'não respondido';
   const boas = (ler('boas', {})[iso] || []).map((t) => (t || '').trim()).filter(Boolean);
   const escrita = (ler('escrita', {})[iso] || '').trim();
@@ -1668,6 +1713,13 @@ function telaDomingo() {
         return d
           ? el('p', { class: 'resultado' }, `🤝 Encontro de Verdade: feito em ${dataCurta(d.iso)} (${d.nome}).`)
           : el('p', { class: 'suave' }, '🤝 Encontro de Verdade: ainda não marcado nesta semana.');
+      })(),
+      // 03/12: na semana 2 (e depois), a carta de gratidão marcada aparece no resumo.
+      (() => {
+        if (semana < 2) return null;
+        const ent = diaDaCarta();
+        if (ent) return el('p', { class: 'resultado' }, `✉️ Carta de gratidão: entregue em ${dataCurta(ent)}.`);
+        return semana === 2 ? el('p', { class: 'suave' }, '✉️ Carta de gratidão: ainda não marcada.') : null;
       })(),
       tensao ? el('p', { class: 'resultado' }, `${respirosSemana.length === 1 ? 'Na vez em que você fez o suspiro fisiológico' : `Nas ${respirosSemana.length} vezes em que você fez o suspiro fisiológico`} nesta semana, sua tensão foi em média de ${virgula(tensao.antes)} para ${virgula(tensao.depois)}.`) : null,
       diasFeitos < 7 ? el('p', {}, 'Teve dia em branco? Tudo bem. Recomeçar sem culpa faz parte do método.') : null,

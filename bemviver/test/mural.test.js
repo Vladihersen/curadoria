@@ -122,3 +122,14 @@ test('Encontro de Verdade marcado sozinho conta como prática e planta flor', as
   const linha = await env.DB.prepare('SELECT encontro FROM dia_registros WHERE participante = ? AND dia = ?').bind(id, '2026-11-26').first();
   assert.equal(linha.encontro, 1);
 });
+
+test('carta de gratidão entregue fica gravada e conta como prática', async () => {
+  const env = await ambiente();
+  const id = await cadastrar(env, 'Carta Teste', '21 97777-6666');
+  await marcar(env, id, '2026-12-03', { carta_entregue: true });
+  const linha = await env.DB.prepare('SELECT carta_entregue FROM dia_registros WHERE participante = ? AND dia = ?').bind(id, '2026-12-03').first();
+  assert.equal(linha.carta_entregue, 1);
+  const r = await mural(post('mural', { id }), env, '2026-12-03');
+  const m = await r.json();
+  assert.ok(m.flores_total >= 1);
+});
