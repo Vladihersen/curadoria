@@ -556,10 +556,13 @@ function registroDe(dia) {
   return { ...REGISTRO_VAZIO, ...(ler('registros', {})[dia] || {}) };
 }
 
+// Média só dos suspiros com nota. O suspiro marcado depois, no dia seguinte, não tem nota
+// (ninguém lembra a tensão de ontem): conta como feito, mas fica fora da média.
 function mediaTensao(respiros) {
-  if (!respiros.length) return null;
-  const soma = respiros.reduce((t, r) => ({ a: t.a + r.antes, d: t.d + r.depois }), { a: 0, d: 0 });
-  return { antes: soma.a / respiros.length, depois: soma.d / respiros.length };
+  const comNota = respiros.filter((r) => typeof r.antes === 'number' && typeof r.depois === 'number');
+  if (!comNota.length) return null;
+  const soma = comNota.reduce((t, r) => ({ a: t.a + r.antes, d: t.d + r.depois }), { a: 0, d: 0 });
+  return { antes: soma.a / comNota.length, depois: soma.d / comNota.length, n: comNota.length };
 }
 
 function praticou(reg) {
@@ -923,6 +926,7 @@ function telaHoje() {
   if (ler('aberturaVista', 0) < semana) return mostrar(cFoco);
   mostrar(faixaIntencao(), cFoco, el('nav', { class: 'menu', 'aria-label': 'Práticas de hoje' }, ...itens),
     el('nav', { class: 'menu', 'aria-label': 'Dias anteriores' },
+      podeMarcarOntem() ? itemMenu('✏️', 'Esqueceu de marcar ontem?', `marque até o fim de hoje o que fez em ${dataCurta(ontem())}`, false, () => telaMarcarOntem()) : null,
       itemMenu('📅', 'Meus dias anteriores', 'ver o que fiz em cada dia', false, () => telaMeusDias())),
     ...itensPreparo());
 }
@@ -976,7 +980,7 @@ function telaMeusDias() {
   subtela('Meus dias', [
     el('section', { class: 'cartao' },
       el('h2', {}, 'Toque num dia para ver'),
-      el('p', {}, 'Veja o que você fez e o que ficou para trás em cada dia do piloto. É só para olhar: os dias que passaram não mudam.'),
+      el('p', {}, 'Veja o que você fez e o que ficou para trás em cada dia do piloto. É só para olhar. A exceção é ontem: até o fim de hoje, dá para marcar o que você esqueceu.'),
       ...blocos,
       el('p', { class: 'suave' }, '• prática marcada · ☼ momento de paz'),
       el('p', { class: 'suave' }, 'Mostra o que foi marcado neste celular.'),
@@ -1017,11 +1021,94 @@ function telaUmDia(iso) {
       el('ul', { class: 'lista-dia' }, ...itens),
       el('p', {}, el('b', {}, 'Momento de paz: '), paz),
       praticou(reg) ? null : el('p', {}, 'Nada marcado neste dia. Tudo bem: recomeçar sem culpa faz parte do método.'),
-      hj ? el('p', { class: 'suave' }, 'Para marcar o dia de hoje, volte ao início.') : el('p', { class: 'suave' }, 'Só para olhar: os dias que passaram não mudam.'),
+      hj ? el('p', { class: 'suave' }, 'Para marcar o dia de hoje, volte ao início.')
+        : iso === ontem() && podeMarcarOntem()
+          ? el('button', { type: 'button', onclick: () => telaMarcarOntem() }, '✏️ Marcar o que fiz ontem')
+          : el('p', { class: 'suave' }, 'Só para olhar: os dias que passaram não mudam.'),
     ),
     escritos.length ? el('section', { class: 'cartao' }, ...escritos, el('p', { class: 'suave' }, 'O que você escreveu fica só no seu celular.')) : null,
     el('button', { type: 'button', class: 'secundario', onclick: () => telaMeusDias() }, '📅 Ver outro dia'),
   ].filter(Boolean));
+}
+
+// ---------- Marcar o que fez ontem (exceção de 04/12) ----------
+// Pedido do Vladimir: uma participante praticou e esqueceu de marcar. Dá para marcar SÓ o
+// dia anterior, até o fim de hoje (à meia-noite "ontem" muda sozinho). Os dias mais
+// antigos continuam só para olhar. Grava igual aos botões da tela Hoje (salvarRegistro),
+// então conta no jardim, no painel, na ficha e no resumo do domingo.
+
+function podeMarcarOntem() {
+  const o = ontem();
+  return o >= INICIO_PILOTO && o <= FIM_PILOTO;
+}
+
+function semanaDoDia(iso) {
+  const dias = Math.round((new Date(iso + 'T12:00:00') - new Date(INICIO_PILOTO + 'T12:00:00')) / 86400000);
+  return Math.min(4, Math.max(1, Math.floor(dias / 7) + 1));
+}
+
+function telaMarcarOntem() {
+  if (!podeMarcarOntem()) return irPara(ler('aba', 'hoje'));
+  const dia = ontem();
+  const reg = registroDe(dia);
+  const semana = semanaDoDia(dia);
+  const linhas = [];
+  const marcar = (rotulo, campo) => botaoMarcar(rotulo, !!reg[campo], (v) => { reg[campo] = v; salvarRegistro(dia, reg); });
+
+  // Suspiro: quem já marcou ontem, com nota, vê o que fez. Quem esqueceu marca sem nota.
+  const comNota = reg.respiros.filter((r) => typeof r.antes === 'number').length;
+  if (comNota) {
+    linhas.push(el('p', { class: 'resultado' }, `Suspiro fisiológico: já marcado ontem (${comNota} ${comNota === 1 ? 'vez' : 'vezes'}).`));
+  } else {
+    linhas.push(botaoMarcar('Fiz o suspiro fisiológico', reg.respiros.length > 0, (v) => {
+      reg.respiros = v ? [{ antes: null, depois: null }] : [];
+      salvarRegistro(dia, reg);
+    }));
+  }
+
+  const passos = el('div', { class: 'pausas', role: 'group', 'aria-label': 'Minutos de movimento ontem' });
+  const desenharPassos = () => {
+    passos.replaceChildren(...[1, 2, 3].map((n) => el('button', {
+      type: 'button',
+      'aria-pressed': String(reg.movimento >= n),
+      'aria-label': `Minuto de movimento ${n}`,
+      onclick: () => { reg.movimento = reg.movimento >= n ? n - 1 : n; salvarRegistro(dia, reg); desenharPassos(); },
+    }, `${n}º minuto`)));
+  };
+  desenharPassos();
+  linhas.push(el('p', { class: 'instrucao' }, 'Minutos de movimento que fez ontem:'), passos);
+
+  linhas.push(
+    marcar('Fiz a coisa que me dá vida', 'vida'),
+    marcar('Fiz meu gesto de carinho', 'contato'),
+    marcar('Fiz a prática da noite', 'noite'),
+  );
+  // Encontro de Verdade é um por semana: se já foi marcado noutro dia da semana de ontem, não repete.
+  const seg = new Date(dia + 'T12:00:00');
+  seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7));
+  const regs = ler('registros', {});
+  const outroDia = [0, 1, 2, 3, 4, 5, 6].map((k) => { const d = new Date(seg); d.setDate(d.getDate() + k); return isoLocal(d); })
+    .find((d) => d !== dia && regs[d] && regs[d].encontro);
+  if (outroDia) linhas.push(el('p', { class: 'resultado' }, `Encontro de Verdade: já marcado em ${dataCurta(outroDia)}.`));
+  else linhas.push(marcar('Tive o Encontro de Verdade', 'encontro'));
+  // Desafios de uma vez: só os que já tinham começado ontem e não foram marcados em outro dia.
+  DESAFIOS.filter((x) => semana >= x.semana).forEach((x) => {
+    const d = diaDoDesafio(x.campo);
+    if (!d || d === dia) linhas.push(marcar(x.botao, x.campo));
+  });
+
+  subtela('Marcar o dia de ontem', [
+    el('section', { class: 'cartao destaque' },
+      el('p', { class: 'pilar' }, diaPorExtenso(dia)),
+      el('h2', {}, 'Esqueceu de marcar ontem?'),
+      el('p', {}, 'Toque no que você fez ontem. Fica guardado na hora e conta como um dia normal.'),
+      ...linhas,
+      el('label', {}, 'Ontem teve um momento de paz?'),
+      simNao(reg.paz, (v) => { reg.paz = v; salvarRegistro(dia, reg); }),
+      el('p', { class: 'suave' }, 'Dá para marcar até o fim de hoje. Os dias mais antigos ficam só para olhar.'),
+    ),
+    el('button', { type: 'button', class: 'secundario', onclick: () => telaUmDia(dia) }, '📅 Ver como ficou ontem'),
+  ]);
 }
 
 // ---------- Navegação: lista de botões e uma coisa por tela ----------
@@ -1761,7 +1848,7 @@ function telaDomingo() {
         if (d) return el('p', { class: 'resultado' }, `${x.icone} ${x.resumo} ${dataCurta(d)}.`);
         return semana === x.semana ? el('p', { class: 'suave' }, `${x.icone} ${x.resumoVazio}`) : null;
       }),
-      tensao ? el('p', { class: 'resultado' }, `${respirosSemana.length === 1 ? 'Na vez em que você fez o suspiro fisiológico' : `Nas ${respirosSemana.length} vezes em que você fez o suspiro fisiológico`} nesta semana, sua tensão foi em média de ${virgula(tensao.antes)} para ${virgula(tensao.depois)}.`) : null,
+      tensao ? el('p', { class: 'resultado' }, `${tensao.n === 1 ? 'Na vez em que você deu nota ao suspiro fisiológico' : `Nas ${tensao.n} vezes em que você deu nota ao suspiro fisiológico`} nesta semana, sua tensão foi em média de ${virgula(tensao.antes)} para ${virgula(tensao.depois)}.`) : null,
       diasFeitos < 7 ? el('p', {}, 'Teve dia em branco? Tudo bem. Recomeçar sem culpa faz parte do método.') : null,
       selo,
       el('p', { class: 'suave' }, 'Responda as perguntas abaixo e, no fim, toque em "Enviar minhas respostas".'),
