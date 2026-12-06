@@ -565,6 +565,18 @@ function mediaTensao(respiros) {
   return { antes: soma.a / comNota.length, depois: soma.d / comNota.length, n: comNota.length };
 }
 
+// Frase do cartão do suspiro: quantas vezes hoje e, se houver nota, a tensão média.
+// O suspiro marcado "sem o app" conta nas vezes, mas não tem nota.
+function textoRespiros(respiros) {
+  if (!respiros.length) return [];
+  const m = mediaTensao(respiros);
+  const v = (n) => `${n} ${n === 1 ? 'vez' : 'vezes'}`;
+  const semNota = respiros.length - (m ? m.n : 0);
+  if (!m) return [`Hoje: suspiro feito${respiros.length > 1 ? ', ' + v(respiros.length) : ''}.`];
+  const tensao = `tensão média de ${m.antes.toFixed(1).replace('.', ',')} para ${m.depois.toFixed(1).replace('.', ',')}`;
+  return [semNota ? `Hoje: ${v(respiros.length)} (${semNota} sem o app). Com a nota, ${tensao}.` : `Hoje: ${v(respiros.length)}, ${tensao}.`];
+}
+
 function praticou(reg) {
   return reg.respiros.length > 0 || reg.movimento > 0 || reg.vida || reg.contato || reg.noite || reg.encontro
     || DESAFIOS.some((x) => reg[x.campo]);
@@ -721,15 +733,26 @@ function telaHoje() {
     );
   }
 
-  const m = mediaTensao(reg.respiros);
+  const resultadoRespiro = el('p', { class: 'resultado', hidden: !reg.respiros.length }, ...textoRespiros(reg.respiros));
   const cRespiro = el('section', { class: 'cartao' + (reg.respiros.length ? ' feito' : '') },
     el('p', { class: 'pilar' }, 'Bem respirar · quando apertar'),
     el('h2', {}, 'Suspiro fisiológico'),
     el('p', {}, 'Inspire pelo nariz, inspire mais um pouquinho por cima e solte todo o ar pelo nariz, bem devagar. Antes e depois, uma nota para a sua tensão.'),
-    m ? el('p', { class: 'resultado' }, `Hoje: ${reg.respiros.length} ${reg.respiros.length === 1 ? 'vez' : 'vezes'}, tensão média de ${m.antes.toFixed(1).replace('.', ',')} para ${m.depois.toFixed(1).replace('.', ',')}.`) : null,
+    resultadoRespiro,
     el('button', { type: 'button', onclick: () => fazerRespiro(60) }, 'Começar: 1 minuto'),
     el('button', { type: 'button', class: 'secundario', onclick: () => fazerRespiro(300) }, 'Começar: 5 minutos'),
     opcaoVoz(),
+    el('p', { class: 'instrucao' }, 'Fez o suspiro sem o app, junto com outra prática?'),
+    el('p', { class: 'suave' }, 'Marque aqui. Conta como feito, só fica sem a nota da tensão.'),
+    botaoMarcar('Fiz o suspiro hoje, sem o app', reg.respiros.some((r) => r.semApp), (v) => {
+      reg.respiros = v
+        ? [...reg.respiros, { antes: null, depois: null, semApp: true }]
+        : reg.respiros.filter((r) => !r.semApp);
+      salvarRegistro(dia, reg);
+      resultadoRespiro.replaceChildren(...textoRespiros(reg.respiros));
+      resultadoRespiro.hidden = !reg.respiros.length;
+      marcar(cRespiro, reg.respiros.length > 0);
+    }),
   );
 
   const passos = el('div', { class: 'pausas', role: 'group', 'aria-label': 'Minutos de movimento hoje' });
@@ -999,7 +1022,8 @@ function telaUmDia(iso) {
     el('span', {}, el('span', { class: 'sr' }, feito ? 'Feito: ' : 'Não marcado: '), texto, detalhe ? el('small', {}, detalhe) : null));
   const itens = [
     linha(reg.respiros.length > 0, 'Suspiro fisiológico',
-      m ? `${reg.respiros.length} ${reg.respiros.length === 1 ? 'vez' : 'vezes'}, tensão de ${virgula(m.antes)} para ${virgula(m.depois)}` : ''),
+      m ? `${reg.respiros.length} ${reg.respiros.length === 1 ? 'vez' : 'vezes'}, tensão de ${virgula(m.antes)} para ${virgula(m.depois)}`
+        : reg.respiros.some((r) => r.semApp) ? 'feito sem o app' : ''),
     linha(reg.movimento > 0, 'Três minutos de movimento', reg.movimento ? `${reg.movimento} de 3 minutos` : ''),
     linha(!!reg.vida, 'A coisa que me dá vida'),
     linha(!!reg.contato, 'Um gesto de carinho'),
