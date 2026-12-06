@@ -566,7 +566,7 @@ function mediaTensao(respiros) {
 }
 
 // Frase do cartão do suspiro: quantas vezes hoje e, se houver nota, a tensão média.
-// O suspiro marcado "sem o app" conta nas vezes, mas não tem nota.
+// O suspiro marcado no botão "Fiz o suspiro hoje" conta nas vezes, mas não tem nota.
 function textoRespiros(respiros) {
   if (!respiros.length) return [];
   const m = mediaTensao(respiros);
@@ -574,7 +574,7 @@ function textoRespiros(respiros) {
   const semNota = respiros.length - (m ? m.n : 0);
   if (!m) return [`Hoje: suspiro feito${respiros.length > 1 ? ', ' + v(respiros.length) : ''}.`];
   const tensao = `tensão média de ${m.antes.toFixed(1).replace('.', ',')} para ${m.depois.toFixed(1).replace('.', ',')}`;
-  return [semNota ? `Hoje: ${v(respiros.length)} (${semNota} sem o app). Com a nota, ${tensao}.` : `Hoje: ${v(respiros.length)}, ${tensao}.`];
+  return [semNota ? `Hoje: ${v(respiros.length)} (${semNota} sem nota). Com a nota, ${tensao}.` : `Hoje: ${v(respiros.length)}, ${tensao}.`];
 }
 
 function praticou(reg) {
@@ -742,9 +742,9 @@ function telaHoje() {
     el('button', { type: 'button', onclick: () => fazerRespiro(60) }, 'Começar: 1 minuto'),
     el('button', { type: 'button', class: 'secundario', onclick: () => fazerRespiro(300) }, 'Começar: 5 minutos'),
     opcaoVoz(),
-    el('p', { class: 'instrucao' }, 'Fez o suspiro sem o app, junto com outra prática?'),
+    el('p', { class: 'instrucao' }, 'Fez o suspiro por conta própria, junto com outra prática?'),
     el('p', { class: 'suave' }, 'Marque aqui. Conta como feito, só fica sem a nota da tensão.'),
-    botaoMarcar('Fiz o suspiro hoje, sem o app', reg.respiros.some((r) => r.semApp), (v) => {
+    botaoMarcar('Fiz o suspiro hoje', reg.respiros.some((r) => r.semApp), (v) => {
       reg.respiros = v
         ? [...reg.respiros, { antes: null, depois: null, semApp: true }]
         : reg.respiros.filter((r) => !r.semApp);
@@ -1023,7 +1023,7 @@ function telaUmDia(iso) {
   const itens = [
     linha(reg.respiros.length > 0, 'Suspiro fisiológico',
       m ? `${reg.respiros.length} ${reg.respiros.length === 1 ? 'vez' : 'vezes'}, tensão de ${virgula(m.antes)} para ${virgula(m.depois)}`
-        : reg.respiros.some((r) => r.semApp) ? 'feito sem o app' : ''),
+        : reg.respiros.some((r) => r.semApp) ? 'feito, sem nota' : ''),
     linha(reg.movimento > 0, 'Três minutos de movimento', reg.movimento ? `${reg.movimento} de 3 minutos` : ''),
     linha(!!reg.vida, 'A coisa que me dá vida'),
     linha(!!reg.contato, 'Um gesto de carinho'),
