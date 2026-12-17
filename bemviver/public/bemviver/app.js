@@ -538,11 +538,15 @@ const DESAFIOS = [
   },
   {
     campo: 'zona_entusiasmo', semana: 4, icone: '🧭', titulo: 'A minha Zona de Entusiasmo', pilar: 'Sentido · semana 4',
-    textos: ['Reserve um momento calmo e responda, por escrito, a duas perguntas:',
-      '1. Para quem a minha vida faz diferença?',
-      '2. O que eu faço com facilidade e entusiasmo e quero continuar fazendo?',
+    textos: ['Reserve um momento calmo e responda, por escrito, a duas perguntas.',
       'Não precisa de resposta bonita nem definitiva. A primeira que vier já é uma pista.'],
-    obs: 'Escreva no papel ou no celular. O que você escreve não fica no app: aqui você só marca quando responder.',
+    // 17/12 (pedido do Vladimir): espaço para responder aqui mesmo no app. As respostas
+    // ficam só neste celular (como a Escrita livre da noite), nunca vão para o servidor.
+    perguntas: [
+      { rotulo: '1. Para quem a minha vida faz diferença?', dica: 'Pense em pessoas, grupos, bichos, lugares...' },
+      { rotulo: '2. O que eu faço com facilidade e entusiasmo e quero continuar fazendo?', dica: 'Pode ser algo simples do dia a dia.' },
+    ],
+    obs: 'Se preferir, escreva no papel. Depois de responder, toque no botão abaixo para marcar.',
     botao: 'Respondi as duas perguntas', hoje: 'Você respondeu hoje. Que bom!', em: 'Você respondeu em', menu: 'respondida em',
     depois: 'Dá para responder mesmo depois desta semana. O botão fica aqui até o fim do piloto.',
     linhaDia: 'Respondi as perguntas da Zona de Entusiasmo', resumo: 'Zona de Entusiasmo: respondida em', resumoVazio: 'Zona de Entusiasmo: ainda não marcada.',
@@ -895,6 +899,7 @@ function telaHoje() {
       el('p', { class: 'pilar' }, x.pilar),
       el('h2', {}, x.titulo),
       ...x.textos.map((t) => el('p', {}, t)),
+      ...(x.perguntas ? camposRespostas(x) : []),
       el('p', { class: 'suave' }, x.obs),
     );
     const nota = el('p', { class: 'resultado' });
@@ -919,6 +924,46 @@ function telaHoje() {
     mostrarNota();
     return c;
   };
+
+  // Campos de resposta de um desafio (hoje só a Zona de Entusiasmo). Guardam a cada letra
+  // em bemviver.respostas_<campo>, só neste celular. O aviso "Guardado" aparece quando há
+  // texto guardado. Aviso honesto: trocar de celular ou apagar os dados do navegador apaga.
+  function camposRespostas(x) {
+    const chave = 'respostas_' + x.campo;
+    const guardadas = ler(chave, []);
+    const aviso = el('p', { role: 'status', class: 'ok' });
+    const copiado = el('p', { role: 'status', class: 'ok' });
+    const blocos = [];
+    const caixas = x.perguntas.map((q, i) => {
+      const id = `${x.campo}-${i + 1}`;
+      const c = textoQueCresce({ id, rows: '3', maxlength: '3000', placeholder: q.dica }, guardadas[i] || '');
+      blocos.push(el('label', { for: id }, q.rotulo), c);
+      return c;
+    });
+    const temTexto = () => caixas.some((c) => c.value.trim());
+    const mostrarAviso = () => { aviso.textContent = temTexto() ? 'Guardado no seu celular ✓' : ''; };
+    caixas.forEach((c) => c.addEventListener('input', () => {
+      gravar(chave, caixas.map((y) => y.value));
+      copiado.textContent = '';
+      mostrarAviso();
+    }));
+    mostrarAviso();
+    const copiar = el('button', { type: 'button', class: 'secundario', onclick: () => {
+      if (!temTexto()) { copiado.className = 'erro'; copiado.textContent = 'Escreva alguma resposta antes de copiar.'; return; }
+      const texto = x.perguntas.map((q, i) => `${q.rotulo}\n${caixas[i].value.trim()}`).join('\n\n');
+      const ok = () => { copiado.className = 'ok'; copiado.textContent = 'Copiado ✓ Agora é só colar onde quiser guardar.'; };
+      const falhou = () => { copiado.className = 'erro'; copiado.textContent = 'Não deu para copiar neste celular. Se quiser, anote no papel.'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, falhou);
+      else falhou();
+    } }, 'Copiar minhas respostas');
+    return [
+      ...blocos,
+      aviso,
+      el('p', { class: 'suave' }, 'O que você escreve aqui fica só no seu celular: ninguém mais lê, nem o Vladimir. Se você trocar de celular ou apagar os dados do navegador, as respostas se perdem. Para guardar de vez, copie e mande para você numa mensagem, ou anote no papel.'),
+      copiar,
+      copiado,
+    ];
+  }
 
   const cManha = el('section', { class: 'cartao' },
     el('p', { class: 'pilar' }, 'Manhã'),
