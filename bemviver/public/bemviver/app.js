@@ -2210,6 +2210,83 @@ function canteirosDoJardim(porSemana, semanaAtual) {
   ];
 }
 
+// ---------- Último dia: todas as flores juntas num canteiro grande ----------
+// 19/12, pedido do Vladimir: a partir de 19/12 e depois do piloto, juntar todas as flores
+// em um só canteiro. Os canteiros de 18 lugares não comportam as quase 300 flores da turma,
+// então o canteiro final é GRANDE, com flores menores, e cada flor das quatro semanas está nele.
+// Os canteiros de cada semana continuam guardados logo abaixo, com o mesmo toque que abre.
+// CANTEIROS_FINAIS = 2 separa em dois canteiros grandes: semanas 1 e 2, semanas 3 e 4.
+const CANTEIROS_FINAIS = 1;
+const COLUNAS_GRANDE = 16;
+// Lugares guardados no canteiro grande. Com lugares de sobra, as flores que nascem no último
+// dia ocupam lugares vazios e nenhuma flor já desenhada muda de lugar. Se a turma passar disso,
+// o canteiro ganha fileiras novas.
+const LUGARES_GRANDE = { 1: 320, 2: 176 };
+// 19/12, Vladimir: juntar já hoje; daqui em diante o canteiro só recebe as flores novas.
+const JUNTAR_DESDE = '2026-12-19';
+
+function juntarCanteiros(m) {
+  return !!m && (m.fase === 'fim' || (m.fase === 'durante' && hoje() >= JUNTAR_DESDE));
+}
+
+function desenhoCanteiroGrande(semanas, numero, rotulo) {
+  const n = semanas.length;
+  const capacidade = Math.max(LUGARES_GRANDE[CANTEIROS_FINAIS] || 320, Math.ceil(n / COLUNAS_GRANDE) * COLUNAS_GRANDE);
+  const filas = capacidade / COLUNAS_GRANDE;
+  const passoX = 300 / COLUNAS_GRANDE, passoY = 16, topo = 58;
+  const altura = topo + filas * passoY + 22;
+  const s = svg('svg', { viewBox: `0 0 320 ${altura}`, class: 'jardim-desenho grande', role: 'img', 'aria-label': `${rotulo}, com ${textoFlores(n)}` });
+  s.append(
+    svg('rect', { x: 0, y: 0, width: 320, height: altura, rx: 14, fill: '#eef4f2' }),
+    svg('path', { d: `M0 34 Q80 20 160 30 T320 26 V${altura} H0 Z`, fill: '#d2e5c0' }),
+    svg('path', { d: `M0 ${topo + filas * passoY * 0.45} Q90 ${topo + filas * passoY * 0.4} 170 ${topo + filas * passoY * 0.46} T320 ${topo + filas * passoY * 0.43} V${altura} H0 Z`, fill: '#bfdaa9' }),
+  );
+  // Ordem fixa dos lugares: a flor k fica sempre no mesmo lugar, e as semanas se misturam.
+  const ordem = Array.from({ length: capacidade }, (_, k) => k).sort((a, b) => sorteio(a + numero * 700, 11) - sorteio(b + numero * 700, 11));
+  const plantas = semanas.map((w, k) => {
+    const c = ordem[k], col = c % COLUNAS_GRANDE, fila = Math.floor(c / COLUNAS_GRANDE);
+    return {
+      semana: w, k: numero * 5000 + k,
+      x: 14 + col * passoX + (fila % 2) * (passoX / 2) + (sorteio(c, 12) - 0.5) * 7,
+      y: topo + fila * passoY + (sorteio(c, 13) - 0.5) * 6,
+    };
+  });
+  plantas.sort((a, b) => a.y - b.y); // as de trás primeiro
+  for (const f of plantas) {
+    const g = svg('g', {});
+    desenharFlor(g, f.x, f.y, 8.2 * (0.9 + sorteio(f.k, 3) * 0.2), f.semana, f.k);
+    s.append(g);
+  }
+  return s;
+}
+
+// porSemana = [flores da semana 1, 2, 3, 4] -> lista de semanas, na ordem em que nasceram.
+function floresEmOrdem(porSemana, de, ate) {
+  const lista = [];
+  porSemana.forEach((qtd, i) => { if (i >= de && i < ate) for (let j = 0; j < (qtd || 0); j++) lista.push(i + 1); });
+  return lista;
+}
+
+function jardimJunto(porSemana, crescendo) {
+  const partes = CANTEIROS_FINAIS === 2
+    ? [{ rotulo: 'Canteiro das semanas 1 e 2', de: 0, ate: 2 }, { rotulo: 'Canteiro das semanas 3 e 4', de: 2, ate: 4 }]
+    : [{ rotulo: 'O canteiro de toda a turma', de: 0, ate: 4 }];
+  const grandes = partes.map((p, i) => {
+    const flores = floresEmOrdem(porSemana, p.de, p.ate);
+    const vivo = crescendo && i === partes.length - 1;
+    return el('div', { class: 'canteiro' },
+      el('p', { class: 'suave' }, `${p.rotulo} · ${textoFlores(flores.length)}${vivo ? ', crescendo' : ''}`),
+      desenhoCanteiroGrande(flores, i + 1, p.rotulo));
+  });
+  const { camas } = montarCanteiros(porSemana);
+  const minis = camas.map((f, b) => miniCanteiro(b + 1, f));
+  const guardados = el('details', { class: 'canteiros-guardados' },
+    el('summary', {}, 'Ver os canteiros de cada semana'),
+    el('div', { class: 'minis' }, ...minis),
+    el('p', { class: 'suave dica-mini' }, 'Toque num canteiro para ver grande.'));
+  return [...grandes, guardados];
+}
+
 let marcoDaVez = null;
 
 function conteudoJardim(m, semInternet) {
@@ -2226,8 +2303,9 @@ function conteudoJardim(m, semInternet) {
     return el('section', { class: 'cartao jardim' },
       el('p', { class: 'pilar' }, 'Piloto de 23/11 a 20/12'),
       el('h2', {}, `Em quatro semanas, a turma plantou ${textoFlores(m.flores_total)}`),
+      el('p', {}, CANTEIROS_FINAIS === 2 ? 'Todas as flores das quatro semanas, juntas em dois canteiros.' : 'Todas as flores das quatro semanas, juntas num só canteiro.'),
       legendaJardim(4),
-      ...canteirosDoJardim(porSemana, 0),
+      ...jardimJunto(porSemana, false),
       el('p', {}, 'Cada flor é um dia em que alguém parou para cuidar de si e de quem ama. Obrigado por cuidar deste jardim.'),
       el('p', { class: 'frase' }, 'Que todos os seres sejam felizes.'),
       aviso);
@@ -2238,16 +2316,18 @@ function conteudoJardim(m, semInternet) {
   if (m.marco && m.marco > ler('marcoVisto', 0)) { marcoDaVez = m.marco; gravar('marcoVisto', m.marco); }
   const celebrar = m.marco && m.marco === marcoDaVez;
   const proxima = FLORES_DA_SEMANA[m.semana];
+  const junto = juntarCanteiros(m);
   return el('section', { class: 'cartao jardim' },
-    el('p', { class: 'pilar' }, `Semana ${m.semana} de 4 · ${FLORES_DA_SEMANA[m.semana - 1].tema}`),
+    el('p', { class: 'pilar' }, junto && hoje() >= FIM_PILOTO ? 'Último dia do piloto' : `Semana ${m.semana} de 4 · ${FLORES_DA_SEMANA[m.semana - 1].tema}`),
     el('h2', {}, m.flores_total ? `O jardim da turma já tem ${textoFlores(m.flores_total)}` : 'O jardim da turma está começando'),
     celebrar ? el('p', { class: 'marco' }, `🎉 A turma passou de ${m.marco} flores desde 23/11!`) : null,
     el('p', { class: 'resultado' }, m.hoje ? `Hoje, ${m.hoje} pessoas da turma já praticaram.` : 'O dia está começando no jardim.'),
     el('p', {}, minha ? 'A sua flor de hoje já está no jardim. 🌸' : 'Quando você marca uma prática, a sua flor entra no jardim.'),
+    junto ? el('p', {}, CANTEIROS_FINAIS === 2 ? 'Todas as flores das quatro semanas agora estão juntas em dois canteiros. As flores novas continuam chegando.' : 'Todas as flores das quatro semanas agora estão juntas num só canteiro. As flores novas continuam chegando.') : null,
     legendaJardim(m.semana),
-    ...canteirosDoJardim(porSemana, m.semana),
-    proxima ? el('p', { class: 'suave' }, `Na próxima segunda começa a semana ${proxima.de}, e ${proxima.flor} vão nascer nos canteiros.`) : null,
-    explica,
+    ...(junto ? jardimJunto(porSemana, true) : canteirosDoJardim(porSemana, m.semana)),
+    !junto && proxima ? el('p', { class: 'suave' }, `Na próxima segunda começa a semana ${proxima.de}, e ${proxima.flor} vão nascer nos canteiros.`) : null,
+    junto ? null : explica,
     aviso);
 }
 
