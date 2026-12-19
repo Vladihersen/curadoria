@@ -2211,7 +2211,7 @@ function canteirosDoJardim(porSemana, semanaAtual) {
 }
 
 // ---------- Último dia: todas as flores juntas num canteiro grande ----------
-// 19/12, pedido do Vladimir: no último dia (20/12) e depois do piloto, juntar todas as flores
+// 19/12, pedido do Vladimir: a partir de 19/12 e depois do piloto, juntar todas as flores
 // em um só canteiro. Os canteiros de 18 lugares não comportam as quase 300 flores da turma,
 // então o canteiro final é GRANDE, com flores menores, e cada flor das quatro semanas está nele.
 // Os canteiros de cada semana continuam guardados logo abaixo, com o mesmo toque que abre.
@@ -2222,9 +2222,11 @@ const COLUNAS_GRANDE = 16;
 // dia ocupam lugares vazios e nenhuma flor já desenhada muda de lugar. Se a turma passar disso,
 // o canteiro ganha fileiras novas.
 const LUGARES_GRANDE = { 1: 320, 2: 176 };
+// 19/12, Vladimir: juntar já hoje; daqui em diante o canteiro só recebe as flores novas.
+const JUNTAR_DESDE = '2026-12-19';
 
 function juntarCanteiros(m) {
-  return !!m && (m.fase === 'fim' || (m.fase === 'durante' && hoje() >= FIM_PILOTO));
+  return !!m && (m.fase === 'fim' || (m.fase === 'durante' && hoje() >= JUNTAR_DESDE));
 }
 
 function desenhoCanteiroGrande(semanas, numero, rotulo) {
@@ -2316,12 +2318,12 @@ function conteudoJardim(m, semInternet) {
   const proxima = FLORES_DA_SEMANA[m.semana];
   const junto = juntarCanteiros(m);
   return el('section', { class: 'cartao jardim' },
-    el('p', { class: 'pilar' }, junto ? 'Último dia do piloto' : `Semana ${m.semana} de 4 · ${FLORES_DA_SEMANA[m.semana - 1].tema}`),
+    el('p', { class: 'pilar' }, junto && hoje() >= FIM_PILOTO ? 'Último dia do piloto' : `Semana ${m.semana} de 4 · ${FLORES_DA_SEMANA[m.semana - 1].tema}`),
     el('h2', {}, m.flores_total ? `O jardim da turma já tem ${textoFlores(m.flores_total)}` : 'O jardim da turma está começando'),
     celebrar ? el('p', { class: 'marco' }, `🎉 A turma passou de ${m.marco} flores desde 23/11!`) : null,
     el('p', { class: 'resultado' }, m.hoje ? `Hoje, ${m.hoje} pessoas da turma já praticaram.` : 'O dia está começando no jardim.'),
     el('p', {}, minha ? 'A sua flor de hoje já está no jardim. 🌸' : 'Quando você marca uma prática, a sua flor entra no jardim.'),
-    junto ? el('p', {}, CANTEIROS_FINAIS === 2 ? 'Hoje, todas as flores das quatro semanas se juntaram em dois canteiros. As flores de hoje continuam chegando.' : 'Hoje, todas as flores das quatro semanas se juntaram num só canteiro. As flores de hoje continuam chegando.') : null,
+    junto ? el('p', {}, CANTEIROS_FINAIS === 2 ? 'Todas as flores das quatro semanas agora estão juntas em dois canteiros. As flores novas continuam chegando.' : 'Todas as flores das quatro semanas agora estão juntas num só canteiro. As flores novas continuam chegando.') : null,
     legendaJardim(m.semana),
     ...(junto ? jardimJunto(porSemana, true) : canteirosDoJardim(porSemana, m.semana)),
     !junto && proxima ? el('p', { class: 'suave' }, `Na próxima segunda começa a semana ${proxima.de}, e ${proxima.flor} vão nascer nos canteiros.`) : null,
