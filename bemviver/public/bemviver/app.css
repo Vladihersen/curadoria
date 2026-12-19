@@ -303,6 +303,11 @@ details[open] > summary::after { content: ' ▴'; }
 .jardim .mini-canteiro .jardim-desenho { margin: 0 0 4px; border-radius: 10px; }
 .jardim .mini-canteiro.aberto { grid-column: 1 / -1; }
 .jardim .dica-mini { margin: 6px 0 14px; font-size: .85rem; }
+.jardim .canteiros-guardados { margin: 16px 0 12px; }
+.jardim .canteiros-guardados summary {
+  cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px;
+  border: 1px solid var(--linha); border-radius: 12px; font-weight: 600; font-size: 1.05rem;
+}
 .jardim .legenda-jardim { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 4px; font-size: .9rem; color: var(--suave); }
 .jardim .legenda-jardim span { display: inline-flex; align-items: center; gap: 4px; }
 
