@@ -30,4 +30,4 @@ Educação que não amolece o coração é só informação. A que amolece, vira
 Com carinho,
 Vladimir Hersen
 
-*Se esta reflexão tocou você, comece pelo [Mapeamento gratuito](https://avalie-ieh.vladihersen.workers.dev) — dois minutos para enxergar onde você está. E receba o Pensamento Sai de cada manhã no Canal no WhatsApp.*
+*Se esta reflexão tocou você, comece pelo [Teste rápido de sobrecarga](https://avalie-ieh.vladihersen.workers.dev) — dois minutos para enxergar onde você está. E receba o Pensamento Sai de cada manhã no Canal no WhatsApp.*

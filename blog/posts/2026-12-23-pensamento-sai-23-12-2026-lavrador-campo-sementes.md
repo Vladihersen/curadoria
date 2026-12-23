@@ -35,4 +35,4 @@ Hoje, plante uma semente de bondade de propósito: um gesto, uma palavra, um pen
 Com carinho,
 Vladimir Hersen
 
-Se este texto tocou em algo que você vem carregando, talvez valha conhecer o [Mapeamento Pessoal](https://avalie-ieh.vladihersen.workers.dev) — sem pressa, no seu tempo.
+Se este texto tocou em algo que você vem carregando, talvez valha conhecer o [Teste rápido de sobrecarga](https://avalie-ieh.vladihersen.workers.dev) — sem pressa, no seu tempo.

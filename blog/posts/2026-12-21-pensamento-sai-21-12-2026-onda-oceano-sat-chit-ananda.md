@@ -33,4 +33,4 @@ Quando se sentir pequeno demais hoje, pare por um minuto. Respire pelo nariz, de
 Com carinho,
 Vladimir Hersen
 
-Se este texto tocou em algo que você vem carregando, talvez valha conhecer o [Mapeamento gratuito](https://avalie-ieh.vladihersen.workers.dev) — sem pressa, no seu tempo.
+Se este texto tocou em algo que você vem carregando, talvez valha conhecer o [Teste rápido de sobrecarga](https://avalie-ieh.vladihersen.workers.dev) — sem pressa, no seu tempo.

@@ -34,4 +34,4 @@ Hoje, quando a mente voltar ao erro de alguém, troque o objeto: contemple uma v
 Com carinho,
 Vladimir Hersen
 
-Se este texto tocou em algo que você vem carregando, talvez valha conhecer o [Mapeamento Pessoal](https://avalie-ieh.vladihersen.workers.dev) — sem pressa, no seu tempo.
+Se este texto tocou em algo que você vem carregando, talvez valha conhecer o [Teste rápido de sobrecarga](https://avalie-ieh.vladihersen.workers.dev) — sem pressa, no seu tempo.

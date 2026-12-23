@@ -37,4 +37,4 @@ Em algum momento de agitação, pare por um minuto. Respire devagar e nomeie, em
 Com carinho,
 Vladimir Hersen
 
-Se sentir que esse olhar pode ajudar no seu momento, você pode começar pelo [Mapeamento gratuito](https://avalie-ieh.vladihersen.workers.dev) — sem pressa e sem compromisso.
+Se sentir que esse olhar pode ajudar no seu momento, você pode começar pelo [Teste rápido de sobrecarga](https://avalie-ieh.vladihersen.workers.dev) — sem pressa e sem compromisso.

@@ -3,7 +3,7 @@
 
 export const topAnnouncementBar = () => `
   <div class="bg-brand-night text-brand-canvas text-xs py-2 px-4 text-center border-b border-brand-night/80 flex flex-wrap items-center justify-center gap-1 sm:gap-2">
-    <span>🌿 <strong>Teste gratuito:</strong> descubra em 2 minutos o seu nível de sobrecarga</span>
+    <span>🌿 <strong>Teste rápido de sobrecarga:</strong> descubra em 2 minutos, de graça, como você está</span>
     <a href="https://avalie-ieh.vladihersen.workers.dev" target="_blank" rel="noopener" class="underline font-semibold text-brand-sand hover:text-white transition-colors ml-1">
       Fazer agora →
     </a>
