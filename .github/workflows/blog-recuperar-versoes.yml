@@ -1,0 +1,33 @@
+name: Recuperar versões antigas do blog (só leitura)
+
+# Baixa do Cloudflare as últimas versões do Worker do blog, sem publicar nada.
+# Usado em 23/12/2026 para recuperar posts publicados fora do repositório.
+on:
+  push:
+    branches: ['claude/project-thread-2mhow5']
+    paths: ['.github/workflows/blog-recuperar-versoes.yml']
+
+jobs:
+  baixar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Listar e baixar versões
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CONTA: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          mkdir -p saida
+          API="https://api.cloudflare.com/client/v4/accounts/$CONTA"
+          W=243724ee967f47a493e22dfd58cbb45a
+          curl -s -H "Authorization: Bearer $TOKEN" "$API/workers/workers/$W/versions?per_page=30" > saida/versoes.json
+          jq -r '.success, (.errors|tostring)' saida/versoes.json
+          jq -r '.result[]? | [.id, .created_on, (.annotations // {} | tostring), (.source // "")] | @tsv' saida/versoes.json | tee saida/lista.tsv
+          for id in $(jq -r '.result[]?.id' saida/versoes.json | head -12); do
+            curl -s -H "Authorization: Bearer $TOKEN" "$API/workers/workers/$W/versions/$id?include=modules" > saida/v-$id.json
+            jq -r '.result.modules[]? | .name' saida/v-$id.json | sed "s/^/$id /"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: versoes-blog
+          path: saida/
+          retention-days: 3
