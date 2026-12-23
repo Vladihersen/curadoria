@@ -7,10 +7,14 @@ on:
     branches: ['claude/project-thread-2mhow5']
     paths: ['.github/workflows/blog-recuperar-versoes.yml']
 
+permissions:
+  contents: write
+
 jobs:
   baixar:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Listar e baixar versões
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -26,8 +30,14 @@ jobs:
             curl -s -H "Authorization: Bearer $TOKEN" "$API/workers/workers/$W/versions/$id?include=modules" > saida/v-$id.json
             jq -r '.result.modules[]? | .name' saida/v-$id.json | sed "s/^/$id /"
           done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: versoes-blog
-          path: saida/
-          retention-days: 3
+      - name: Guardar versões decodificadas na própria branch
+        run: |
+          mkdir -p recuperacao
+          jq '[.result[] | {id, number, created_on: (.metadata.created_on // .created_on), annotations, source: .metadata.source}]' saida/versoes.json > recuperacao/versoes.json
+          for f in saida/v-*.json; do
+            id=$(basename $f .json | sed 's/^v-//')
+            jq -r '.result.modules[0].content_base64' $f | base64 -d > recuperacao/$id.js || true
+            echo "$id $(grep -o 'Pensamento Sai' recuperacao/$id.js | wc -l) $(grep -oi 'retrospectiva' recuperacao/$id.js | wc -l) $(grep -o 'Canal no WhatsApp' recuperacao/$id.js | wc -l)" | tee -a recuperacao/resumo.txt
+          done
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add recuperacao && git commit -qm "Versões antigas do Worker do blog (só leitura)" && git push
