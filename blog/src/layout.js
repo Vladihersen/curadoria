@@ -104,6 +104,7 @@ export const footer = () => `
           <li><span class="text-white font-medium">Barra da Tijuca, Recreio, São Conrado, Joá e adjacências</span></li>
           <li><span class="text-brand-canvas/60">Rio de Janeiro — RJ</span></li>
           <li><a href="https://wa.me/5521991245097?text=Olá+Vladimir+Hersen,+gostaria+de+informações+sobre+o+atendimento+personalizado+de+Acupuntura+Domiciliar+na+Barra+da+Tijuca." target="_blank" rel="noopener" class="hover:text-brand-sand transition-colors">WhatsApp: (21) 99124-5097</a></li>
+          <li><a href="https://whatsapp.com/channel/0029VbD9Yil4CrfrWK1yMB0c" target="_blank" rel="noopener" class="hover:text-brand-sand transition-colors">Canal no WhatsApp</a></li>
           <li><a href="mailto:vladihersen@gmail.com" class="hover:text-brand-sand transition-colors">vladihersen@gmail.com</a></li>
         </ul>
       </div>
