@@ -61,7 +61,7 @@ export const navBar = (currentPath, navBg = '#F8F9F9') => `
         <a href="/trilogia-de-ebooks/" onclick="toggleMobileMenu()" class="py-1 border-b border-brand-border/60 hover:text-brand-teal">E-books de Autoconhecimento (A Revolução de Ser Feliz)</a>
         <a href="/ebooks-respiracao/" onclick="toggleMobileMenu()" class="py-1 border-b border-brand-border/60 hover:text-brand-teal">E-books de Respiração</a>
         <a href="/#sobre-mim" onclick="toggleMobileMenu()" class="py-1 border-b border-brand-border/60 hover:text-brand-teal">Sobre Vladimir Hersen</a>
-        <a href="/blog/" onclick="toggleMobileMenu()" class="py-1 border-b border-brand-border/60 hover:text-brand-teal">Blog · Palavras para Respirar</a>
+        <a href="/blog/" onclick="toggleMobileMenu()" class="py-1 border-b border-brand-border/60 hover:text-brand-teal">Blog · Palavras para Ser Feliz</a>
         <div class="pt-2">
           <a href="https://dashboard.kiwify.com.br/" target="_blank" rel="noopener" class="block w-full py-3 rounded bg-brand-teal text-white text-center text-xs tracking-wider uppercase font-semibold">
             Entrar na Área do Aluno ➔
@@ -95,7 +95,7 @@ export const footer = () => `
           <li><a href="/aplicativos/" class="hover:text-brand-sand transition-colors">Aplicativos (Tecnologias de Consciência)</a></li>
           <li><a href="/trilogia-de-ebooks/" class="hover:text-brand-sand transition-colors">E-books de Autoconhecimento</a></li>
           <li><a href="/ebooks-respiracao/" class="hover:text-brand-sand transition-colors">E-books de Respiração</a></li>
-          <li><a href="/blog/" class="hover:text-brand-sand transition-colors">Blog · Palavras para Respirar</a></li>
+          <li><a href="/blog/" class="hover:text-brand-sand transition-colors">Blog · Palavras para Ser Feliz</a></li>
         </ul>
       </div>
       <div>
