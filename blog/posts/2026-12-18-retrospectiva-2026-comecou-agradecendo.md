@@ -16,7 +16,7 @@ Entre um ponto e outro, o ano inteiro.
 
 Foram 261 publicações até aqui. Duzentos e sessenta e um dias em que eu sentei, respirei e escrevi alguma coisa para você — nos dias bons e nos dias em que escrever era quase tudo o que eu conseguia fazer.
 
-Nasceram os e-books de Respiração Consciente, o teste gratuito de autoavaliação, este blog — Palavras para Respirar — e a série dos Pensamentos de Sai Baba, que passou a abrir cada manhã. A Morada da Respiração ganhou forma, página e endereço. E o Instagram virou, de verdade, uma sala de espera com café: gente chegando pelo cansaço e ficando pela companhia.
+Nasceram os e-books de Respiração Consciente, o teste gratuito de autoavaliação, este blog, hoje Palavras para Ser Feliz, e a série dos Pensamentos de Sai Baba, que passou a abrir cada manhã. A Morada da Respiração ganhou forma, página e endereço. E o Instagram virou, de verdade, uma sala de espera com café: gente chegando pelo cansaço e ficando pela companhia.
 
 ## O que o ano pediu
 
