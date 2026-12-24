@@ -1,4 +1,4 @@
-# Blog · Palavras para Respirar
+# Blog · Palavras para Ser Feliz
 
 Código do blog de vladimirhersen.com.br/blog, separado do site principal.
 Roda no Worker `vladimirhersencombrblog` do Cloudflare, na rota `vladimirhersen.com.br/blog*`.

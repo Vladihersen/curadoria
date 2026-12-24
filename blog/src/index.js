@@ -1,5 +1,5 @@
 /**
- * CLOUDFLARE WORKER: BLOG VLADIMIR HERSEN · Palavras para Respirar
+ * CLOUDFLARE WORKER: BLOG VLADIMIR HERSEN · Palavras para Ser Feliz
  * Rota: vladimirhersen.com.br/blog*
  *
  * Os textos ficam em blog/posts/*.md. Este arquivo só monta as páginas.
@@ -17,7 +17,7 @@ import { navBar, footer } from './layout.js';
 const SITE = 'https://vladimirhersen.com.br';
 const BASE = SITE + '/blog/';
 const BG = '#EDF6F7';
-const NOME_BLOG = 'Palavras para Respirar';
+const NOME_BLOG = 'Palavras para Ser Feliz';
 const DESCRICAO_BLOG = 'Textos de Vladimir Hersen sobre respiração, presença e o dia a dia, para tirar um pouco do peso dos ombros.';
 const IMAGEM_PADRAO = SITE + '/banner-preview.jpg';
 
