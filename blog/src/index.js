@@ -18,7 +18,7 @@ const SITE = 'https://vladimirhersen.com.br';
 const BASE = SITE + '/blog/';
 const BG = '#EDF6F7';
 const NOME_BLOG = 'Palavras para Ser Feliz';
-const DESCRICAO_BLOG = 'Textos de Vladimir Hersen sobre respiração, presença e o dia a dia, para tirar um pouco do peso dos ombros.';
+const DESCRICAO_BLOG = 'Textos curtos de Vladimir Hersen para viver melhor no dia a dia: práticas simples para aliviar o peso, cuidar das relações e encontrar paz.';
 const IMAGEM_PADRAO = SITE + '/banner-preview.jpg';
 
 // Mesmo robots.txt do site principal, mais o sitemap do blog.
