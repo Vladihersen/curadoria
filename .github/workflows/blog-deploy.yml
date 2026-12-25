@@ -9,6 +9,10 @@ on:
   schedule:
     - cron: '0 9 * * *'   # 06:00 em Brasília
   workflow_dispatch:
+    inputs:
+      forcar:
+        description: 'Publicar mesmo se houver no ar post que não está na fonte (sim/não)'
+        default: 'não'
 
 concurrency: blog-deploy
 
@@ -25,6 +29,9 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run build
+      # Para se houver no ar algum post que não está em blog/posts/ (ver scripts/trava.mjs).
+      - if: ${{ github.event.inputs.forcar != 'sim' }}
+        run: node scripts/trava.mjs
       - run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
