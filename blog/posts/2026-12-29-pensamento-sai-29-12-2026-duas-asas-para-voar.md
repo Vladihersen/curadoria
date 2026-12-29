@@ -4,14 +4,15 @@ slug: pensamento-sai-29-12-2026-duas-asas-para-voar
 categoria: Pensamento Sai
 data: 2026-12-29
 resumo: "Um pássaro precisa de duas asas: estudo e firmeza. O conhecimento indica o caminho; a prática permite alcançar o objetivo."
-leitura: 2
+leitura: 3
 relacionados: pensamento-sai-28-12-2026-servir-arranca-o-ego-pela-raiz, pensamento-sai-27-12-2026-servir-e-servir-a-si
 ---
 
-**O pensamento de hoje**
+**O pensamento de hoje — texto original completo**
 
-> “Um pássaro precisa de duas asas para voar; uma carroça, de duas rodas para ser puxada. Para caminhar rumo ao objetivo, o ser humano necessita de estudo e de firmeza, ou seja, de conhecimento espiritual e da prática de austeridades.”
-> — Sri Sathya Sai Baba, Discurso Divino, 24 de dezembro de 1980
+> Um pássaro precisa de duas asas para voar; uma carroça, de duas rodas para ser puxada. Para caminhar rumo ao objetivo, o ser humano necessita de estudo e de firmeza, ou seja, de conhecimento espiritual e da prática de austeridades. O conhecimento espiritual indica o caminho; a prática de austeridades permite alcançar o objetivo. Ambos são como dois olhos que cumprem um só propósito. A Bhagavad Gita declara que, dentre todas as formas de conhecimento, o mais sagrado é o conhecimento do Atma, do Ser Interno. Chama-se a esse conhecimento de Atma-vidya ou Brahma-vidya (a Ciência do Ser Supremo). O agricultor precisa concentrar os seus esforços em determinadas épocas favoráveis do ano, quando é necessário arar e semear. Ele não pode se dar ao luxo de calcular o custo nem de medir as dificuldades. Faça chuva ou faça sol, de dia ou à noite, precisa realizar o seu trabalho para poder colher a safra. Similarmente, para vocês, estudantes, esta é a fase da vida em que devem estar ativos e atentos. O seu futuro é moldado pelo que fazem agora. Esta é a etapa de fundação da sua existência, aquela na qual vocês preparam a mente para enfrentar os desafios que surgirem e o intelecto para solucionar os enigmas que se apresentarem. (Discurso Divino, 24 de dezembro de 1980)
+>
+> Sathya Sai Baba
 
 ## Síntese
 
