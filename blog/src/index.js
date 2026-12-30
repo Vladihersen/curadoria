@@ -413,12 +413,6 @@ ${p.html}
         <a href="${zap}" target="_blank" rel="noopener" class="px-4 py-2 rounded bg-brand-teal text-white font-semibold text-xs tracking-wider uppercase">WhatsApp</a>
       </div>
     </article>
-
-    <aside class="mt-12 p-8 rounded-2xl bg-brand-night text-brand-canvas">
-      <p class="font-serif text-2xl text-white font-bold">Quer praticar isso com acompanhamento?</p>
-      <p class="mt-2 text-sm font-light text-brand-canvas/80">Na Mentoria Leveza de Viver a gente transforma essas ideias em prática no seu dia a dia.</p>
-      <a href="/mentoria-leveza-de-viver/" class="inline-block mt-5 px-5 py-3 rounded bg-brand-sand text-brand-night text-xs tracking-wider uppercase font-semibold">Conhecer a mentoria →</a>
-    </aside>
 ${outros.length ? `
     <section class="mt-14">
       <h2 class="font-serif text-2xl text-brand-night font-bold mb-6">Leia também</h2>
